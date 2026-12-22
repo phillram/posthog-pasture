@@ -61,7 +61,7 @@ Then log in with any username + password `test`, continue as a guest, or registe
 
 ## Pages
 
-Each page is themed in its own colour so you can see at a glance which area you're in: Identify purple, Events orange, Errors red, Flags green, Experiments yellow, Tours cyan, Surveys pink, Sandboxes cyan. The Event Log uses the same palette so each entry's badge matches the area it came from.
+Each page is themed in its own colour so you can see at a glance which area you're in: Identify purple, Events orange, Errors red, Flags green, Tours cyan, Surveys pink, Sandboxes cyan. The Event Log uses the same palette so each entry's badge matches the area it came from.
 
 ### Dashboard
 
@@ -105,18 +105,6 @@ Any flag whose value you've changed locally is highlighted with a dashed warning
 
 If the flag list stays empty after a few seconds, an ad blocker or privacy extension is most likely blocking the request — the Event Log will surface an error explaining what happened.
 
-### Experiments
-
-A wizard that generates realistic experiment data in your PostHog project using simulated users. Each simulated user gets their own distinct ID so your own session is never affected.
-
-Walk through five steps: pick a feature flag, choose how many simulated users to generate, set the conversion rates, pick a conversion action, and choose an event-timing spread (Burst through Past 30 days) so trend lines look natural rather than spiking at the moment of the run.
-
-Conversion takes two numbers: a baseline for the control variant, and a lift for the test variants. Control at 20% with a +25% lift gives a test variant that converts at 25%, so PostHog has a real difference to measure. Set the lift to 0% for a deliberate null result, or below 0% for a test variant that loses.
-
-Every simulated person is identified with a full profile (name, email, country, signup date, plan tier) and tagged with a `pasture_experiment: true` person property so you can filter for users created by this page in PostHog. The plan tier is randomised per user so a run produces a realistic mix of personas.
-
-The results view shows totals, conversion rate, a per-variant breakdown that marks the control and each variant's lift against it, and a table of every simulated user with their assigned variant and conversion status. Two links go to PostHog: the experiments dashboard, and the person list filtered to the users this page created, which is how you clean them up afterwards.
-
 ### Tours
 
 Guided wizards that each fill one part of PostHog with realistic data. Pick a tour to choose how the data looks, how many people it covers and when it happened, or send all of them with the default settings.
@@ -129,7 +117,7 @@ Guided wizards that each fill one part of PostHog with realistic data. Pick a to
 | People and identity | Anonymous visitors who sign up, visitors without a profile, aliases |
 | Accounts and revenue | `company` groups, subscriptions, renewals, refunds and cancellations |
 | Mobile app | App lifecycle events and screen views from iOS, Android and React Native |
-| All experiments | Exposures and conversions for every multivariate flag. Each person joins one experiment, so variant differences build up over days |
+| Experiments | Exposures and conversions for one flag or all of them, at the control rate and lift you choose, with results for each variant |
 | Early access features | Enrollment updates for features at the concept, alpha or beta stage |
 | Survey responses | Shown, sent, dismissed and abandoned events for each running survey |
 | Product tours | Step-by-step progress through each live product tour |
@@ -141,6 +129,10 @@ Guided wizards that each fill one part of PostHog with realistic data. Pick a to
 | Session replay | Real recordings of six visitors using the demo shop |
 
 Survey, product tour, early access and experiment data has to belong to something that exists in your project. If nothing is live, the tour says so and sends nothing.
+
+**Experiments:** with **All experiments**, each person joins one experiment. Someone in several at once has one conversion to share between them, which hides the difference between variants. With one flag picked, everyone joins it. A control rate of 20% and a lift of 25% gives a test variant that converts at 25%.
+
+Every simulated person has a `pasture_tour: true` property. People from the experiments and journeys tours also have `pasture_experiment` or `pasture_journey`. After a run, **People from tours** opens that list in PostHog, where you can delete them.
 
 Each tour lives in `src/lib/scenarios/`. The page and the daily cron both run the same code, so adding a tour there adds it to both.
 
@@ -179,7 +171,7 @@ Filter by type, search by name or properties, export with Copy JSON or Download 
 
 ## Navigation
 
-Setup → Login / Register → Dashboard → Identify → Events → Errors → Flags → Experiments → Tours → Surveys → Event Log → Config
+Setup → Login / Register → Dashboard → Identify → Events → Errors → Flags → Tours → Surveys → Event Log → Config
 
 ---
 

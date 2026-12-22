@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { uuidv7 } from "../random";
 import { SCENARIOS, defaultOptions, findScenario } from "./index";
-import type { RemoteConfig, Scenario, ScenarioContext } from "./types";
+import type { RemoteConfig, Scenario, ScenarioContext, SimUser } from "./types";
 
 const NOW = Date.UTC(2026, 5, 15, 12);
 
@@ -110,6 +110,24 @@ describe("journeys", () => {
 });
 
 describe("experiments", () => {
+  const options = (overrides: Record<string, string | number>) => ({ ...defaultOptions(findScenario("experiments")!), ...overrides });
+
+  it("with one flag picked, converts control at the baseline and the test variant at the lift", () => {
+    const { events, tables } = build("experiments", { options: options({ flag: "exp", goal: "pasture_signup", baselinePct: 50, liftPct: 100 }) });
+    const conversions = events.filter((e) => e.event === "pasture_signup");
+    const testUsers = conversions.filter((e) => e.properties["$feature/exp"] === "test");
+    expect(testUsers).toHaveLength(20);
+    expect(conversions.length - testUsers.length).toBeLessThan(20);
+    expect(tables![0].rows.map((row) => row.slice(0, 3))).toEqual([["exp", "control", 20], ["exp", "test", 20]]);
+  });
+
+  it("keeps people the flag is off for, as their own group", () => {
+    const users: SimUser[] = [{ distinctId: "on", personProps: {}, flags: { exp: "test" } }, { distinctId: "off", personProps: {}, flags: {} }];
+    const { events } = build("experiments", { users, options: options({ flag: "exp" }) });
+    const exposure = events.find((e) => e.event === "$feature_flag_called" && e.distinct_id === "off");
+    expect(exposure?.properties.$feature_flag_response).toBe(false);
+  });
+
   it("puts each person in one experiment, and splits people evenly", () => {
     const users = Array.from({ length: 40 }, (_, i) => ({ distinctId: `u${i}`, personProps: {}, flags: { a: "control", b: "test", plain: true } }));
     const { events } = build("experiments", { users });

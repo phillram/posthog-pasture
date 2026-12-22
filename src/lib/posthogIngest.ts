@@ -1,7 +1,5 @@
 // One place for the two PostHog HTTP calls that every simulated-data runner
-// makes: read each user's flags, then send the events. The Experiments page,
-// the Journeys page, and the daily cron all go through here, so the cron
-// cannot drift away from the pages it copies.
+// makes: read each user's flags, then send the events.
 
 /** A flag value as PostHog reports it: true/false, or a variant name. */
 export type FlagValue = boolean | string;

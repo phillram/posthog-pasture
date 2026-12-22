@@ -35,7 +35,7 @@ export default function Navbar() {
             <Link href="/flags" className="text-muted hover:text-success transition-colors">
               🚩 Flags
             </Link>
-            <Link href="/experiments" className="text-muted hover:text-warning transition-colors">
+            <Link href="/tours/experiments" className="text-muted hover:text-cyan transition-colors">
               🧪 Experiments
             </Link>
             <Link href="/tours" className="text-muted hover:text-cyan transition-colors">

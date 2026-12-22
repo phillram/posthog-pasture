@@ -1,10 +1,7 @@
-// Per-variant conversion rates for the Experiments page.
+// Per-variant conversion rates for the experiments tour.
 //
-// The page used to draw one conversion outcome per user from a single rate,
-// before it knew the user's variant. Every variant then converted at the same
-// rate by construction, and the "Variant breakdown" could only ever differ by
-// sampling noise. No generated experiment could show a winner, which is most of
-// what a person comes to the Experiments page to see.
+// Each variant needs its own rate. With one rate for the whole run, variants
+// could only differ by sampling noise, and no experiment could show a winner.
 
 /** How PostHog reports a variant: a name, or true/false for a boolean flag. */
 export type VariantLabel = string;

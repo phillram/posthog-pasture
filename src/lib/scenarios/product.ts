@@ -1,6 +1,5 @@
 import { chance, hashUnit, pick, randInt } from "../random";
 import { randomPurchaseProps } from "../purchase";
-import { flagAttributionProps } from "../simulatedUsers";
 import { Session, randomDevice, webProps } from "./session";
 import type { CaptureEvent, RemoteSurvey, Scenario, SimUser } from "./types";
 
@@ -161,69 +160,6 @@ export const accounts: Scenario = {
       events.push(...session.build());
     });
     return { events };
-  },
-};
-
-// ── Experiments ──────────────────────────────────────────────────────────────
-
-/**
- * How much a variant changes conversion, as a multiplier. It comes from the
- * flag and variant names, so a variant that wins today also wins tomorrow.
- */
-export function variantMultiplier(flagKey: string, variant: string): number {
-  if (variant === "control") return 1;
-  return 0.6 + hashUnit(`${flagKey}:${variant}`);
-}
-
-export const experiments: Scenario = {
-  id: "experiments",
-  label: "All experiments",
-  emoji: "🧪",
-  description: "Users are split across the project's experiments, and some variants convert better than others.",
-  sends: [
-    "One experiment per person, with the variant PostHog assigned",
-    "Product views, carts, checkouts, purchases and sign-ups credited to that variant",
-    "The same strength for each variant on every run, so results build up over days",
-  ],
-  destinations: [
-    { label: "Experiments", path: "/experiments" },
-    { label: "Feature flags", path: "/feature_flags" },
-  ],
-  options: [
-    { id: "baselinePct", type: "number", label: "Control conversion", help: "Purchase rate for people who see the control variant.", min: 1, max: 80, unit: "%", presets: [10, 20, 40], default: 20 },
-  ],
-  defaultUsers: 200,
-  maxUsers: 500,
-  daily: { users: 400 },
-  needsFlags: true,
-  build(ctx) {
-    const events = ctx.users.flatMap((user, index) => {
-      const variants = Object.entries(user.flags)
-        .filter((entry): entry is [string, string] => typeof entry[1] === "string")
-        .sort(([a], [b]) => a.localeCompare(b));
-      if (variants.length === 0) return [];
-      // One experiment each. Someone in every experiment at once has a single
-      // conversion to share between them, so no variant's effect shows up.
-      const [key, variant] = variants[index % variants.length];
-      const session = new Session(ctx, user, {
-        index,
-        common: { ...randomDevice(), ...flagAttributionProps({ [key]: variant }) },
-      });
-      session.add("$feature_flag_called", { $feature_flag: key, $feature_flag_response: variant });
-
-      const purchasePct = Math.min(95, Number(ctx.options.baselinePct) * variantMultiplier(key, variant));
-      // One draw for the whole funnel, so nobody buys without a cart.
-      const draw = Math.random() * 100;
-      session.add("pasture_product_viewed", { category: "plushies" });
-      if (draw < purchasePct * 2.2) session.add("pasture_add_to_cart", { qty: 1 });
-      if (draw < purchasePct * 1.5) session.add("pasture_checkout_started", { cart_value: randomPurchaseProps().price });
-      if (draw < purchasePct) session.add("pasture_purchase", randomPurchaseProps());
-      if (chance(purchasePct * 0.8)) session.add("pasture_signup", { source: "experiment" });
-      return session.build();
-    });
-    return events.length > 0
-      ? { events }
-      : { events, skipped: "No multivariate flags came back for these users. Create an experiment in PostHog, or check that /flags isn't blocked." };
   },
 };
 

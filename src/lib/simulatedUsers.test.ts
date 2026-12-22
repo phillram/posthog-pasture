@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPersonProps, buildProtocolMarkerEvent, generateUsername, newSessionId } from "./simulatedUsers";
+import { buildPersonProps, generateUsername } from "./simulatedUsers";
 
 describe("generateUsername", () => {
   it("pads the index to three digits and offsets it by one", () => {
@@ -35,41 +35,5 @@ describe("buildPersonProps", () => {
 
   it("tags every simulated person so they can be filtered out in PostHog", () => {
     expect(buildPersonProps("casual", "u").pasture_simulated).toBe(true);
-  });
-});
-
-describe("buildProtocolMarkerEvent", () => {
-  it("sends the marker as a $set event on the given distinct id", () => {
-    const event = buildProtocolMarkerEvent("pasture_a_b_001", "pasture_journey", "2026-01-01T00:00:00.000Z");
-    expect(event).toEqual({
-      event: "$set",
-      distinct_id: "pasture_a_b_001",
-      timestamp: "2026-01-01T00:00:00.000Z",
-      properties: { $set: { pasture_journey: true } },
-    });
-  });
-
-  it("carries the caller's shared props, so it stays inside the user's session", () => {
-    // Without them this one event has no $session_id while every other event
-    // of the same user has one, which splits the run across two sessions.
-    const event = buildProtocolMarkerEvent("u", "pasture_journey", "2026-01-01T00:00:00.000Z", {
-      $session_id: "sess-1",
-      pasture_journey_flow: "shopper",
-    });
-    expect(event.properties).toEqual({
-      $set: { pasture_journey: true },
-      $session_id: "sess-1",
-      pasture_journey_flow: "shopper",
-    });
-  });
-});
-
-describe("newSessionId", () => {
-  it("is a UUIDv7 stamped with the session's start, or PostHog builds no session from it", () => {
-    const startedAt = "2026-01-01T00:00:00.000Z";
-    const id = newSessionId(startedAt);
-    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
-    expect(parseInt(id.replaceAll("-", "").slice(0, 12), 16)).toBe(Date.parse(startedAt));
-    expect(newSessionId(startedAt)).not.toBe(id);
   });
 });
