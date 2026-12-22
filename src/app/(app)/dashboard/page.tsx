@@ -1,21 +1,20 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePosthog } from "@/contexts/PosthogContext";
-import Navbar from "@/components/Navbar";
 import ToastStack from "@/components/ToastStack";
 import { useToast } from "@/hooks/useToast";
 import { randomPurchaseProps } from "@/lib/purchase";
 
+import NotConnectedNotice from "@/components/NotConnectedNotice";
 import HedgehogGif from "@/components/HedgehogGif";
 
 // Upper bound on the sandbox result that goes into an event property.
 const MAX_CAPTURED_RESULT_CHARS = 500;
 
 export default function DashboardPage() {
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { user } = useAuth();
   const {
     isInitialized,
     captureEvent,
@@ -28,7 +27,6 @@ export default function DashboardPage() {
     flagsFailed,
     addLog,
   } = usePosthog();
-  const router = useRouter();
 
   // JS Utilities form
   const [jsCode, setJsCode] = useState("document.title");
@@ -42,23 +40,12 @@ export default function DashboardPage() {
   // Toast notifications
   const { toasts, showToast } = useToast();
 
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      router.push("/login");
-    }
-  }, [isAuthenticated, isLoading, router]);
-
-  if (isLoading || !isAuthenticated) return null;
-
   if (isInitialized && !flagsReady) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="text-center space-y-3">
-            <div className="text-5xl animate-pulse">🦔</div>
-            <p className="text-muted text-sm">Loading feature flags...</p>
-          </div>
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="text-center space-y-3">
+          <div className="text-5xl animate-pulse">🦔</div>
+          <p className="text-muted text-sm">Loading feature flags...</p>
         </div>
       </div>
     );
@@ -245,8 +232,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
+    <>
       <main className="max-w-7xl mx-auto p-6 space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -257,14 +243,7 @@ export default function DashboardPage() {
           <HedgehogGif index={0} size="sm" />
         </div>
 
-        {!isInitialized && (
-          <div className="bg-warning/10 border border-warning/30 rounded-lg p-4 text-warning text-sm">
-            PostHog is not connected. Events will not be sent.{" "}
-            <button onClick={() => router.push("/")} className="underline font-medium">
-              Set up your API key
-            </button>
-          </div>
-        )}
+        <NotConnectedNotice />
 
         {flagsFailed && (
           <div className="bg-error/10 border border-error/30 rounded-lg p-4 text-error text-sm">
@@ -646,6 +625,6 @@ export default function DashboardPage() {
       </main>
 
       <ToastStack toasts={toasts} />
-    </div>
+    </>
   );
 }

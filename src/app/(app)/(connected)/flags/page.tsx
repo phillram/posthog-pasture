@@ -1,10 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/contexts/AuthContext";
 import { usePosthog } from "@/contexts/PosthogContext";
-import Navbar from "@/components/Navbar";
 import HedgehogGif from "@/components/HedgehogGif";
 import ToastStack from "@/components/ToastStack";
 import { useToast } from "@/hooks/useToast";
@@ -33,7 +29,6 @@ const GIFS = {
 };
 
 export default function FlagsPage() {
-  const { isAuthenticated, isLoading } = useAuth();
   const {
     featureFlags,
     flagsReady,
@@ -47,17 +42,8 @@ export default function FlagsPage() {
     clearFlagOverrides,
     getFlagPayload,
   } = usePosthog();
-  const router = useRouter();
 
   const { toasts, showToast } = useToast();
-
-  useEffect(() => {
-    if (isLoading) return;
-    if (!isAuthenticated) router.push("/login");
-    else if (!config.apiKey) router.push("/");
-  }, [isAuthenticated, isLoading, config.apiKey, router]);
-
-  if (isLoading || !isAuthenticated || !config.apiKey) return null;
 
   // ── Override helpers ──
   // The context owns the override map, because posthog-js stores it as one
@@ -134,8 +120,7 @@ export default function FlagsPage() {
   if (hogAction === "swim") actionGif = GIFS.action.swim;
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
+    <>
       <main className="max-w-7xl mx-auto p-6 space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -436,6 +421,6 @@ export default function FlagsPage() {
       </main>
 
       <ToastStack toasts={toasts} />
-    </div>
+    </>
   );
 }

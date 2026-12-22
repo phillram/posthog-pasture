@@ -1,11 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import type { Survey } from "posthog-js";
-import { useAuth } from "@/contexts/AuthContext";
 import { usePosthog } from "@/contexts/PosthogContext";
-import Navbar from "@/components/Navbar";
+import NotConnectedNotice from "@/components/NotConnectedNotice";
 import HedgehogGif from "@/components/HedgehogGif";
 import SurveyCard from "@/components/SurveyCard";
 import ToastStack from "@/components/ToastStack";
@@ -14,9 +12,7 @@ import { surveyStatus, type SurveyStatus } from "@/lib/surveyStatus";
 import { buildSurveySentProperties, buildSurveyShownProperties } from "@/lib/surveyResponses";
 
 export default function SurveysPage() {
-  const { isAuthenticated, isLoading } = useAuth();
   const { isInitialized, captureEvent, addLog } = usePosthog();
-  const router = useRouter();
 
   const [surveys, setSurveys] = useState<Survey[]>([]);
   const [surveyLoading, setSurveyLoading] = useState(false);
@@ -44,12 +40,6 @@ export default function SurveysPage() {
     },
     [addLog, showToast]
   );
-
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      router.push("/login");
-    }
-  }, [isAuthenticated, isLoading, router]);
 
   // Auto-load all surveys on mount once PostHog is initialized.
   useEffect(() => {
@@ -79,11 +69,8 @@ export default function SurveysPage() {
     return counts;
   }, [surveys]);
 
-  if (isLoading || !isAuthenticated) return null;
-
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
+    <>
       <main className="max-w-5xl mx-auto p-6 space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -93,14 +80,7 @@ export default function SurveysPage() {
           <HedgehogGif index={1} size="sm" />
         </div>
 
-        {!isInitialized && (
-          <div className="bg-warning/10 border border-warning/30 rounded-lg p-4 text-warning text-sm">
-            PostHog is not connected. Events will not be sent.{" "}
-            <button onClick={() => router.push("/")} className="underline font-medium">
-              Set up your API key
-            </button>
-          </div>
-        )}
+        <NotConnectedNotice />
 
         <section>
           <div className="flex items-center gap-3 mb-4">
@@ -183,6 +163,6 @@ export default function SurveysPage() {
       </main>
 
       <ToastStack toasts={toasts} />
-    </div>
+    </>
   );
 }

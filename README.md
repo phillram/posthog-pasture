@@ -171,7 +171,12 @@ Filter by type, search by name or properties, export with Copy JSON or Download 
 
 ## Navigation
 
-Setup → Login / Register → Dashboard → Identify → Events → Errors → Flags → Tours → Surveys → Event Log → Config
+The menu has two groups:
+
+- **Simulate:** tours that send data as a crowd of made-up people. Your own session isn't touched.
+- **Try it yourself:** Identify, Events, Errors, Flags and Surveys. These send data as you, through the PostHog SDK.
+
+Dashboard, Event log and Config sit beside them.
 
 ---
 
