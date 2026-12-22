@@ -200,6 +200,9 @@ export function PosthogProvider({ children }: { children: React.ReactNode }) {
       // No-code (web) experiments are disabled by default in posthog-js.
       // This sandbox needs them enabled so the Experiments UI can run.
       disable_web_experiments: false,
+      // The daily replay job visits in headless Chrome, and posthog-js drops
+      // every event from a browser it takes for a bot.
+      opt_out_useragent_filter: true,
       // The Errors page only exercises manual captureException() calls. Turn
       // on real uncaught-error/unhandled-rejection autocapture too, since
       // that's a PostHog feature this sandbox should also let you test.

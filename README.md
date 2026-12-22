@@ -204,11 +204,21 @@ All configuration and session data is kept locally in your browser. Nothing is p
 
 ## Optional: daily data
 
-Two scheduled jobs can keep your project filled without anyone clicking. They are optional, and Pasture works the same without them.
+Three scheduled jobs can keep your project filled without anyone clicking. They are optional, and Pasture works the same without them.
 
 | Job | Runs on | When (UTC) | Sends |
 | --- | --- | --- | --- |
 | `/api/cron/journeys` | Vercel | 14:00 | 50 users across eight journeys |
-| `/api/cron/tours` | Vercel | 15:00 | Every tour |
+| `/api/cron/tours` | Vercel | 15:00 | Every tour except session replay |
+| `daily-replays.yml` | GitHub Actions | 15:30 | Six session replays from the deployed shop |
 
 **Vercel jobs:** set `POSTHOG_API_KEY`, `POSTHOG_HOST` and `CRON_SECRET` in your Vercel project, then redeploy. The [journeys README](./src/app/api/cron/journeys/README.md) has the details. Sizes for the tours job are in each scenario's `daily` field.
+
+**Replay job:** add a repository secret named `POSTHOG_API_KEY` with your project API key. If you deployed your own copy, also add repository variables `PASTURE_URL` and, outside US Cloud, `POSTHOG_HOST`. GitHub pauses scheduled workflows in a public repository after 60 days without activity. Turn it back on from the Actions tab.
+
+To record replays by hand:
+
+```bash
+npx playwright install chromium
+POSTHOG_API_KEY=phc_... npm run replays
+```
