@@ -63,6 +63,32 @@ describe("uuidv7", () => {
   });
 });
 
+describe("scenarios that depend on the project", () => {
+  const empty: RemoteConfig = { surveys: [REMOTE.surveys[1]], tours: [], earlyAccessFeatures: [] };
+
+  it.each(["surveys", "product-tours", "early-access"])("%s sends nothing when the project has nothing live", (id) => {
+    const output = build(id, { remote: empty });
+    expect(output.events).toEqual([]);
+    expect(output.skipped).toBeTruthy();
+  });
+
+  it("keys survey answers the way PostHog reads them, on running surveys only", () => {
+    const { events } = build("surveys", { options: { responsePct: 100, happyPct: 100 } });
+    const sent = events.filter((e) => e.event === "survey sent");
+    expect(sent).toHaveLength(40);
+    for (const { properties } of sent) {
+      expect(properties.$survey_id).toBe("s1");
+      expect(properties.$survey_response_q1).toBeGreaterThan(5);
+      expect(properties.$survey_response_1).toBeTypeOf("string");
+    }
+  });
+
+  it("skips experiments when no flag has variants", () => {
+    const users = [{ distinctId: "u", personProps: {}, flags: { plain: true } }];
+    expect(build("experiments", { users }).skipped).toBeTruthy();
+  });
+});
+
 describe("retention", () => {
   it("brings the same people back on a later day", () => {
     const people = (now: number) => new Set(build("retention", { now, options: { days: 1 } }).events.map((e) => e.distinct_id));

@@ -1,7 +1,8 @@
 import { chance, hashUnit, pick, randInt } from "../random";
 import { randomPurchaseProps } from "../purchase";
+import { flagAttributionProps } from "../simulatedUsers";
 import { Session, randomDevice, webProps } from "./session";
-import type { CaptureEvent, Scenario, SimUser } from "./types";
+import type { CaptureEvent, RemoteSurvey, Scenario, SimUser } from "./types";
 
 const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
@@ -157,6 +158,225 @@ export const accounts: Scenario = {
         session.add("pasture_refund_issued", { ...billing, $revenue: -amount, amount: -amount });
       }
       events.push(...session.build());
+    });
+    return { events };
+  },
+};
+
+// ── Experiments ──────────────────────────────────────────────────────────────
+
+/**
+ * How much a variant changes conversion, as a multiplier. It comes from the
+ * flag and variant names, so a variant that wins today also wins tomorrow.
+ */
+export function variantMultiplier(flagKey: string, variant: string): number {
+  if (variant === "control") return 1;
+  return 0.75 + hashUnit(`${flagKey}:${variant}`) * 0.85;
+}
+
+export const experiments: Scenario = {
+  id: "experiments",
+  label: "All experiments",
+  emoji: "🧪",
+  description: "Users enter every multivariate flag in the project, and some variants convert better than others.",
+  sends: [
+    "A flag exposure for each multivariate flag, with the variant PostHog assigned",
+    "Product views, carts, purchases and sign-ups credited to each variant",
+    "A steady winner per flag, so results build up over days",
+  ],
+  destinations: [
+    { label: "Experiments", path: "/experiments" },
+    { label: "Feature flags", path: "/feature_flags" },
+  ],
+  options: [
+    { id: "baselinePct", type: "number", label: "Control conversion", help: "Purchase rate for users in control on every flag.", min: 1, max: 80, unit: "%", presets: [10, 20, 40], default: 20 },
+  ],
+  defaultUsers: 100,
+  maxUsers: 500,
+  daily: { users: 80 },
+  needsFlags: true,
+  build(ctx) {
+    const events = ctx.users.flatMap((user, index) => {
+      const variants = Object.entries(user.flags).filter((entry): entry is [string, string] => typeof entry[1] === "string");
+      if (variants.length === 0) return [];
+      const session = new Session(ctx, user, {
+        index,
+        common: { ...randomDevice(), ...flagAttributionProps(Object.fromEntries(variants)) },
+      });
+      for (const [key, value] of variants) {
+        session.add("$feature_flag_called", { $feature_flag: key, $feature_flag_response: value });
+      }
+      // The average keeps a project with many flags from pushing every user to 0% or 100%.
+      const lift = variants.reduce((sum, [key, value]) => sum + variantMultiplier(key, value), 0) / variants.length;
+      const purchasePct = Math.min(95, Number(ctx.options.baselinePct) * lift);
+
+      session.add("pasture_product_viewed", { category: "plushies" });
+      if (chance(Math.min(100, purchasePct * 2.2))) session.add("pasture_add_to_cart", { qty: 1 });
+      if (chance(purchasePct)) session.add("pasture_purchase", randomPurchaseProps());
+      if (chance(purchasePct * 0.8)) session.add("pasture_signup", { source: "experiment" });
+      return session.build();
+    });
+    return events.length > 0
+      ? { events }
+      : { events, skipped: "No multivariate flags came back for these users. Create an experiment in PostHog, or check that /flags isn't blocked." };
+  },
+};
+
+// ── Surveys ──────────────────────────────────────────────────────────────────
+
+const GOOD_ANSWERS = ["The hedgehogs make it.", "Fast and easy to use.", "Checkout took me ten seconds.", "Nothing to add, I like it."];
+const BAD_ANSWERS = ["The gift card box never works.", "Shipping cost was a surprise.", "Search didn't find the mug.", "Pages feel slow on my phone."];
+
+function answer(question: RemoteSurvey["questions"][number], happy: boolean): unknown {
+  switch (question.type) {
+    case "rating": {
+      const scale = question.scale ?? 5;
+      const lowest = scale === 10 ? 0 : 1;
+      const middle = Math.ceil((scale + lowest) / 2);
+      return happy ? randInt(Math.min(middle + 1, scale), scale) : randInt(lowest, middle);
+    }
+    case "single_choice":
+      return pick(question.choices ?? ["Other"]);
+    case "multiple_choice": {
+      const choices = question.choices ?? ["Other"];
+      const chosen = choices.filter(() => chance(45));
+      return chosen.length > 0 ? chosen : [pick(choices)];
+    }
+    case "link":
+      return "link clicked";
+    default:
+      return pick(happy ? GOOD_ANSWERS : BAD_ANSWERS);
+  }
+}
+
+export function isRunning(item: { start_date?: string | null; end_date?: string | null }): boolean {
+  return Boolean(item.start_date) && !item.end_date;
+}
+
+export const surveys: Scenario = {
+  id: "surveys",
+  label: "Survey responses",
+  emoji: "📝",
+  description: "People see your running surveys. Some answer, some close them, some give up halfway.",
+  sends: ["Shown, sent, dismissed and abandoned events for each running survey", "Answers that match each question's type and scale"],
+  destinations: [{ label: "Surveys", path: "/surveys" }],
+  options: [
+    { id: "responsePct", type: "number", label: "Response rate", help: "People who finish the survey.", min: 0, max: 100, unit: "%", presets: [15, 40, 80], default: 40 },
+    { id: "happyPct", type: "number", label: "Happy answers", help: "Sets the ratings and the tone of open answers.", min: 0, max: 100, unit: "%", presets: [30, 70, 95], default: 70 },
+  ],
+  defaultUsers: 40,
+  maxUsers: 300,
+  daily: { users: 25 },
+  needsRemote: "surveys",
+  build(ctx) {
+    const running = ctx.remote.surveys.filter(isRunning);
+    if (running.length === 0) return { events: [], skipped: "No survey is running. Launch one in PostHog, then run this again." };
+
+    const events = ctx.users.flatMap((user, index) => {
+      const survey = running[index % running.length];
+      const base = {
+        $survey_id: survey.id,
+        $survey_name: survey.name,
+        $survey_submission_id: crypto.randomUUID(),
+        ...(survey.current_iteration
+          ? { $survey_iteration: survey.current_iteration, $survey_iteration_start_date: survey.current_iteration_start_date }
+          : {}),
+      };
+      const session = new Session(ctx, user, { index, common: { ...randomDevice(), ...webProps(ctx.siteUrl, "/shop", "Hedgehog shop") } });
+      session.add("survey shown", base);
+
+      const happy = chance(Number(ctx.options.happyPct));
+      const responses = survey.questions.map((question) => ({ id: question.id, question: question.question, response: answer(question, happy) }));
+      const keyed = Object.fromEntries(
+        responses.map((r, i) => [r.id ? `$survey_response_${r.id}` : i === 0 ? "$survey_response" : `$survey_response_${i}`, r.response])
+      );
+      if (chance(Number(ctx.options.responsePct))) {
+        session.add("survey sent", { ...base, ...keyed, $survey_questions: responses, $survey_completed: true });
+      } else if (chance(75)) {
+        session.add("survey dismissed", { ...base, $survey_partially_completed: false });
+      } else {
+        session.add("survey abandoned", base);
+      }
+      return session.build();
+    });
+    return { events };
+  },
+};
+
+// ── Product tours ────────────────────────────────────────────────────────────
+
+export const productTours: Scenario = {
+  id: "product-tours",
+  label: "Product tours",
+  emoji: "🎈",
+  description: "New users step through your live product tours. Some finish and some leave partway.",
+  sends: ["Tour shown, step shown, step completed, dismissed and completed events"],
+  destinations: [{ label: "Product tours", path: "/product_tours" }],
+  options: [
+    { id: "dropPct", type: "number", label: "Drop-off per step", help: "People who close the tour at each step.", min: 0, max: 90, unit: "%", presets: [5, 15, 40], default: 15 },
+  ],
+  defaultUsers: 40,
+  maxUsers: 300,
+  daily: { users: 25 },
+  needsRemote: "tours",
+  build(ctx) {
+    const live = ctx.remote.tours.filter((tour) => isRunning(tour) && tour.steps.length > 0);
+    if (live.length === 0) return { events: [], skipped: "No product tour is live. Launch one in PostHog, then run this again." };
+
+    const events = ctx.users.flatMap((user, index) => {
+      const tour = live[index % live.length];
+      const base = { $product_tour_id: tour.id, $product_tour_name: tour.name, $product_tour_type: tour.tour_type ?? "tour" };
+      const session = new Session(ctx, user, { index, common: { ...randomDevice(), ...webProps(ctx.siteUrl, "/shop", "Hedgehog shop") } });
+      session.add("product tour shown", { ...base, $product_tour_render_reason: "auto", $product_tour_steps_count: tour.steps.length });
+      for (const [order, step] of tour.steps.entries()) {
+        const stepProps = { ...base, $product_tour_step_id: step.id, $product_tour_step_order: order, $product_tour_step_type: step.type };
+        session.add("product tour step shown", stepProps);
+        if (chance(Number(ctx.options.dropPct))) {
+          session.add("product tour dismissed", { ...stepProps, $product_tour_dismiss_reason: "user_clicked_skip" });
+          return session.build();
+        }
+        session.add("product tour step completed", stepProps);
+      }
+      session.add("product tour completed", { ...base, $product_tour_steps_count: tour.steps.length });
+      return session.build();
+    });
+    return { events };
+  },
+};
+
+// ── Early access ─────────────────────────────────────────────────────────────
+
+export const earlyAccess: Scenario = {
+  id: "early-access",
+  label: "Early access features",
+  emoji: "🌱",
+  description: "People join and leave the features you've opened for early access.",
+  sends: ["Enrollment updates for each early access feature, plus the matching person property"],
+  destinations: [{ label: "Early access features", path: "/early_access_features" }],
+  options: [
+    { id: "joinPct", type: "number", label: "People who join", help: "The rest opt out.", min: 0, max: 100, unit: "%", presets: [30, 70, 100], default: 70 },
+  ],
+  defaultUsers: 20,
+  maxUsers: 200,
+  daily: { users: 10 },
+  needsRemote: "earlyAccessFeatures",
+  build(ctx) {
+    const features = ctx.remote.earlyAccessFeatures.filter((f) => f.flagKey);
+    if (features.length === 0) {
+      return { events: [], skipped: "No early access feature is open. Move one to concept, alpha or beta in PostHog, then run this again." };
+    }
+    const events = ctx.users.flatMap((user, index) => {
+      const feature = features[index % features.length];
+      const enrolled = chance(Number(ctx.options.joinPct));
+      return new Session(ctx, user, { index, common: randomDevice() })
+        .add("$feature_enrollment_update", {
+          $feature_flag: feature.flagKey,
+          $feature_enrollment: enrolled,
+          $feature_enrollment_stage: feature.stage,
+          $early_access_feature_name: feature.name,
+          $set: { [`$feature_enrollment/${feature.flagKey}`]: enrolled },
+        })
+        .build();
     });
     return { events };
   },

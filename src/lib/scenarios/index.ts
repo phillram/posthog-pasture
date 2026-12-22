@@ -1,5 +1,5 @@
 import { mobile } from "./mobile";
-import { accounts, retention } from "./product";
+import { accounts, earlyAccess, experiments, productTours, retention, surveys } from "./product";
 import type { OptionValue, Scenario } from "./types";
 import { csp, identity, webAnalytics } from "./web";
 
@@ -10,6 +10,10 @@ export const SCENARIOS: Scenario[] = [
   identity,
   accounts,
   mobile,
+  experiments,
+  earlyAccess,
+  surveys,
+  productTours,
   csp,
 ];
 
