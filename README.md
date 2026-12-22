@@ -154,7 +154,7 @@ Guided wizards that each fill one part of PostHog with realistic data. Pick a to
 
 Survey, product tour, early access and experiment data has to belong to something that exists in your project. If nothing is live, the tour says so and sends nothing.
 
-Each tour lives in `src/lib/scenarios/`.
+Each tour lives in `src/lib/scenarios/`. The page and the daily cron both run the same code, so adding a tour there adds it to both.
 
 ### Surveys
 
@@ -197,8 +197,13 @@ All configuration and session data is kept locally in your browser. Nothing is p
 
 ---
 
-## Optional: daily journey cron (power users only)
+## Optional: daily data
 
-A scheduled task can fire a journey run once a day so your PostHog project stays continuously populated without anyone clicking the Journeys page button. **It is entirely optional** and does not affect day-to-day usage of Pasture — if you don't set it up, nothing changes.
+Two scheduled jobs can keep your project filled without anyone clicking. They are optional, and Pasture works the same without them.
 
-It lives in its own folder, separate from the page UI: [`src/app/api/cron/journeys/`](./src/app/api/cron/journeys/README.md). The README in that folder has the full setup steps (Vercel env vars, schedule format, manual-trigger curl, how to disable). Short version: deploy on Vercel, set `POSTHOG_API_KEY` / `POSTHOG_HOST` / `CRON_SECRET` in your project's env vars, redeploy.
+| Job | Runs on | When (UTC) | Sends |
+| --- | --- | --- | --- |
+| `/api/cron/journeys` | Vercel | 14:00 | 50 users across eight journeys |
+| `/api/cron/tours` | Vercel | 15:00 | Every tour |
+
+**Vercel jobs:** set `POSTHOG_API_KEY`, `POSTHOG_HOST` and `CRON_SECRET` in your Vercel project, then redeploy. The [journeys README](./src/app/api/cron/journeys/README.md) has the details. Sizes for the tours job are in each scenario's `daily` field.
