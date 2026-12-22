@@ -20,6 +20,7 @@ const STATUS_COLOR: Record<RunStatus["state"], string> = {
 };
 
 const EXTRA_TOURS = [
+  { href: "/tours/replays", emoji: "🎬", label: "Session replay", description: "Watch a visitor use the demo shop in this browser, and get a real recording of it." },
   { href: "/experiments", emoji: "🧪", label: "One experiment", description: "Pick a single flag, a conversion goal and a lift, and see results per variant." },
   { href: "/journeys", emoji: "🛤️", label: "User journeys", description: "Send users through shopping, sign-up, search and support flows." },
 ];

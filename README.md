@@ -151,10 +151,15 @@ Guided wizards that each fill one part of PostHog with realistic data. Pick a to
 | AI observability | Traces, generations, embeddings, feedback and evaluations |
 | MCP analytics | Tool calls, missing capabilities and agent feedback |
 | CSP violations | Content security policy reports |
+| Session replay | Real recordings of six visitors using the demo shop |
 
 Survey, product tour, early access and experiment data has to belong to something that exists in your project. If nothing is live, the tour says so and sends nothing.
 
 Each tour lives in `src/lib/scenarios/`. The page and the daily cron both run the same code, so adding a tour there adds it to both.
+
+### Shop
+
+A small demo shop at `/shop`. Session replay needs a real page, so this is where the recordings happen. The gift card button is broken and the size guide does nothing, both on purpose.
 
 ### Surveys
 
