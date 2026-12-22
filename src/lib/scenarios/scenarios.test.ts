@@ -89,9 +89,24 @@ describe("scenarios that depend on the project", () => {
   });
 });
 
+describe("experiments", () => {
+  it("puts each person in one experiment, and splits people evenly", () => {
+    const users = Array.from({ length: 40 }, (_, i) => ({ distinctId: `u${i}`, personProps: {}, flags: { a: "control", b: "test", plain: true } }));
+    const { events } = build("experiments", { users });
+    const exposures = events.filter((e) => e.event === "$feature_flag_called").map((e) => e.properties.$feature_flag);
+    expect(exposures).toHaveLength(40);
+    expect(exposures.filter((key) => key === "a")).toHaveLength(20);
+    for (const { event, properties } of events) {
+      expect(Object.keys(properties).filter((k) => k.startsWith("$feature/")), event).toHaveLength(1);
+    }
+  });
+});
+
 describe("retention", () => {
   it("brings the same people back on a later day", () => {
-    const people = (now: number) => new Set(build("retention", { now, options: { days: 1 } }).events.map((e) => e.distinct_id));
+    // Visits are random, so a small group can have nobody return by chance.
+    const users = Array.from({ length: 400 }, (_, i) => ({ distinctId: `u${i}`, personProps: {}, flags: {} }));
+    const people = (now: number) => new Set(build("retention", { now, users, options: { days: 1 } }).events.map((e) => e.distinct_id));
     const today = people(NOW);
     const tomorrow = people(NOW + 86_400_000);
     expect([...today].some((id) => tomorrow.has(id))).toBe(true);

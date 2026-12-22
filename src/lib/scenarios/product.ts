@@ -171,48 +171,52 @@ export const accounts: Scenario = {
  */
 export function variantMultiplier(flagKey: string, variant: string): number {
   if (variant === "control") return 1;
-  return 0.75 + hashUnit(`${flagKey}:${variant}`) * 0.85;
+  return 0.6 + hashUnit(`${flagKey}:${variant}`);
 }
 
 export const experiments: Scenario = {
   id: "experiments",
   label: "All experiments",
   emoji: "🧪",
-  description: "Users enter every multivariate flag in the project, and some variants convert better than others.",
+  description: "Users are split across the project's experiments, and some variants convert better than others.",
   sends: [
-    "A flag exposure for each multivariate flag, with the variant PostHog assigned",
-    "Product views, carts, purchases and sign-ups credited to each variant",
-    "A steady winner per flag, so results build up over days",
+    "One experiment per person, with the variant PostHog assigned",
+    "Product views, carts, checkouts, purchases and sign-ups credited to that variant",
+    "The same strength for each variant on every run, so results build up over days",
   ],
   destinations: [
     { label: "Experiments", path: "/experiments" },
     { label: "Feature flags", path: "/feature_flags" },
   ],
   options: [
-    { id: "baselinePct", type: "number", label: "Control conversion", help: "Purchase rate for users in control on every flag.", min: 1, max: 80, unit: "%", presets: [10, 20, 40], default: 20 },
+    { id: "baselinePct", type: "number", label: "Control conversion", help: "Purchase rate for people who see the control variant.", min: 1, max: 80, unit: "%", presets: [10, 20, 40], default: 20 },
   ],
-  defaultUsers: 100,
+  defaultUsers: 200,
   maxUsers: 500,
-  daily: { users: 80 },
+  daily: { users: 400 },
   needsFlags: true,
   build(ctx) {
     const events = ctx.users.flatMap((user, index) => {
-      const variants = Object.entries(user.flags).filter((entry): entry is [string, string] => typeof entry[1] === "string");
+      const variants = Object.entries(user.flags)
+        .filter((entry): entry is [string, string] => typeof entry[1] === "string")
+        .sort(([a], [b]) => a.localeCompare(b));
       if (variants.length === 0) return [];
+      // One experiment each. Someone in every experiment at once has a single
+      // conversion to share between them, so no variant's effect shows up.
+      const [key, variant] = variants[index % variants.length];
       const session = new Session(ctx, user, {
         index,
-        common: { ...randomDevice(), ...flagAttributionProps(Object.fromEntries(variants)) },
+        common: { ...randomDevice(), ...flagAttributionProps({ [key]: variant }) },
       });
-      for (const [key, value] of variants) {
-        session.add("$feature_flag_called", { $feature_flag: key, $feature_flag_response: value });
-      }
-      // The average keeps a project with many flags from pushing every user to 0% or 100%.
-      const lift = variants.reduce((sum, [key, value]) => sum + variantMultiplier(key, value), 0) / variants.length;
-      const purchasePct = Math.min(95, Number(ctx.options.baselinePct) * lift);
+      session.add("$feature_flag_called", { $feature_flag: key, $feature_flag_response: variant });
 
+      const purchasePct = Math.min(95, Number(ctx.options.baselinePct) * variantMultiplier(key, variant));
+      // One draw for the whole funnel, so nobody buys without a cart.
+      const draw = Math.random() * 100;
       session.add("pasture_product_viewed", { category: "plushies" });
-      if (chance(Math.min(100, purchasePct * 2.2))) session.add("pasture_add_to_cart", { qty: 1 });
-      if (chance(purchasePct)) session.add("pasture_purchase", randomPurchaseProps());
+      if (draw < purchasePct * 2.2) session.add("pasture_add_to_cart", { qty: 1 });
+      if (draw < purchasePct * 1.5) session.add("pasture_checkout_started", { cart_value: randomPurchaseProps().price });
+      if (draw < purchasePct) session.add("pasture_purchase", randomPurchaseProps());
       if (chance(purchasePct * 0.8)) session.add("pasture_signup", { source: "experiment" });
       return session.build();
     });

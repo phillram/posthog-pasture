@@ -142,7 +142,7 @@ Guided wizards that each fill one part of PostHog with realistic data. Pick a to
 | People and identity | Anonymous visitors who sign up, visitors without a profile, aliases |
 | Accounts and revenue | `company` groups, subscriptions, renewals, refunds and cancellations |
 | Mobile app | App lifecycle events and screen views from iOS, Android and React Native |
-| All experiments | Exposures and conversions for every multivariate flag, with a steady winner per flag |
+| All experiments | Exposures and conversions for every multivariate flag. Each person joins one experiment, so variant differences build up over days |
 | Early access features | Enrollment updates for features at the concept, alpha or beta stage |
 | Survey responses | Shown, sent, dismissed and abandoned events for each running survey |
 | Product tours | Step-by-step progress through each live product tour |
