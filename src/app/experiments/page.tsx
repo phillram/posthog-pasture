@@ -156,7 +156,7 @@ export default function ExperimentsPage() {
       const tsAt = () => stamps[stampIndex++];
       // One session ID per user, so PostHog groups the run as one session
       // instead of four unrelated ones.
-      const sessionProps = { $session_id: newSessionId() };
+      const sessionProps = { $session_id: newSessionId(stamps[0]) };
 
       // Step 2: Identify the user in PostHog with a full profile (plan,
       // monthly_sessions, …) — the preset is randomised per user so an

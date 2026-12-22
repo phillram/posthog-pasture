@@ -182,7 +182,7 @@ export default function JourneysPage() {
         pasture_journey_user_index: i,
         // One session ID for the whole journey, so PostHog reads it as one
         // session instead of a dozen unrelated ones.
-        $session_id: newSessionId(),
+        $session_id: newSessionId(stamps[0]),
         // $feature/<key> is what PostHog reads to attribute an event to a
         // variant, so funnels can be broken down by flag.
         ...flagAttributionProps(Object.fromEntries(exposedFlags)),
