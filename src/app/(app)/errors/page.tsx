@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/contexts/AuthContext";
+import { useState } from "react";
 import { usePosthog } from "@/contexts/PosthogContext";
-import Navbar from "@/components/Navbar";
+import NotConnectedNotice from "@/components/NotConnectedNotice";
 import HedgehogGif from "@/components/HedgehogGif";
 import ToastStack from "@/components/ToastStack";
 import { useToast } from "@/hooks/useToast";
@@ -18,9 +16,7 @@ const QUICK_FIRE_ERRORS = [
 ];
 
 export default function ErrorsPage() {
-  const { isAuthenticated, isLoading } = useAuth();
   const { isInitialized, captureException } = usePosthog();
-  const router = useRouter();
 
   const [exceptionMessage, setExceptionMessage] = useState("Cannot read properties of undefined (reading 'spikes')");
   const [exceptionType, setExceptionType] = useState("TypeError");
@@ -32,14 +28,6 @@ export default function ErrorsPage() {
   const [quickFireSelection, setQuickFireSelection] = useState("random");
 
   const { toasts, showToast } = useToast();
-
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      router.push("/login");
-    }
-  }, [isAuthenticated, isLoading, router]);
-
-  if (isLoading || !isAuthenticated) return null;
 
   const triggerError = () => {
     try {
@@ -102,8 +90,7 @@ export default function ErrorsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
+    <>
       <main className="max-w-5xl mx-auto p-6 space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -115,14 +102,7 @@ export default function ErrorsPage() {
           <HedgehogGif index={2} size="sm" />
         </div>
 
-        {!isInitialized && (
-          <div className="bg-warning/10 border border-warning/30 rounded-lg p-4 text-warning text-sm">
-            PostHog is not connected. Events will not be sent.{" "}
-            <button onClick={() => router.push("/")} className="underline font-medium">
-              Set up your API key
-            </button>
-          </div>
-        )}
+        <NotConnectedNotice />
 
         <section>
           <div className="flex items-center gap-3 mb-4">
@@ -272,6 +252,6 @@ export default function ErrorsPage() {
       </main>
 
       <ToastStack toasts={toasts} />
-    </div>
+    </>
   );
 }

@@ -1,10 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/contexts/AuthContext";
+import { useMemo, useState } from "react";
 import { usePosthog } from "@/contexts/PosthogContext";
-import Navbar from "@/components/Navbar";
 import HedgehogGif from "@/components/HedgehogGif";
 import ToastStack from "@/components/ToastStack";
 import { useToast } from "@/hooks/useToast";
@@ -96,19 +93,11 @@ function EventLogRow({ entry }: { entry: LogEntry }) {
 }
 
 export default function EventLogPage() {
-  const { isAuthenticated, isLoading } = useAuth();
   const { eventLog, clearEventLog } = usePosthog();
-  const router = useRouter();
 
   const [typeFilter, setTypeFilter] = useState<(typeof TYPE_OPTIONS)[number]>("all");
   const [search, setSearch] = useState("");
   const { toasts, showToast } = useToast();
-
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      router.push("/login");
-    }
-  }, [isAuthenticated, isLoading, router]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -126,8 +115,6 @@ export default function EventLogPage() {
     for (const e of eventLog) counts[e.type] = (counts[e.type] ?? 0) + 1;
     return counts;
   }, [eventLog]);
-
-  if (isLoading || !isAuthenticated) return null;
 
   const exportPayload = filtered.map((e) => ({
     id: e.id,
@@ -170,8 +157,7 @@ export default function EventLogPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
+    <>
       <main className="max-w-7xl mx-auto p-6 space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -259,6 +245,6 @@ export default function EventLogPage() {
       </main>
 
       <ToastStack toasts={toasts} />
-    </div>
+    </>
   );
 }

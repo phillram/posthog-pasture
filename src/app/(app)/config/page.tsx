@@ -2,14 +2,11 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/contexts/AuthContext";
 import { usePosthog } from "@/contexts/PosthogContext";
-import Navbar from "@/components/Navbar";
 import HedgehogGif from "@/components/HedgehogGif";
 import ApiHostField, { US_CLOUD_HOST } from "@/components/ApiHostField";
 
 export default function ConfigPage() {
-  const { isAuthenticated, isLoading } = useAuth();
   const {
     config,
     isInitialized,
@@ -29,12 +26,6 @@ export default function ConfigPage() {
   const [apiKey, setApiKey] = useState(config.apiKey);
   const [apiHost, setApiHost] = useState(config.apiHost);
 
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      router.push("/login");
-    }
-  }, [isAuthenticated, isLoading, router]);
-
   // The context loads the saved config after mount, so the form fields have to
   // follow it once it arrives.
   useEffect(() => {
@@ -42,8 +33,6 @@ export default function ConfigPage() {
     setApiKey(config.apiKey);
     setApiHost(config.apiHost);
   }, [config]);
-
-  if (isLoading || !isAuthenticated) return null;
 
   const connectionChanged = apiKey.trim() !== config.apiKey || apiHost.trim() !== config.apiHost;
 
@@ -61,8 +50,7 @@ export default function ConfigPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
+    <>
       <main className="max-w-4xl mx-auto p-6 space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -251,6 +239,6 @@ export default function ConfigPage() {
           </div>
         </section>
       </main>
-    </div>
+    </>
   );
 }

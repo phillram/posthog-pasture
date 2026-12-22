@@ -1,13 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/contexts/AuthContext";
+import { useState } from "react";
 import { usePosthog } from "@/contexts/PosthogContext";
-import Navbar from "@/components/Navbar";
 import ToastStack from "@/components/ToastStack";
 import { useToast } from "@/hooks/useToast";
 
+import NotConnectedNotice from "@/components/NotConnectedNotice";
 import HedgehogGif from "@/components/HedgehogGif";
 
 interface EventTypeInfo {
@@ -258,7 +256,6 @@ const categoryColors: Record<string, string> = {
 };
 
 export default function EventsPage() {
-  const { isAuthenticated, isLoading } = useAuth();
   const {
     captureEvent,
     captureException,
@@ -268,9 +265,7 @@ export default function EventsPage() {
     registerForSession,
     unregisterForSession,
     addLog,
-    isInitialized,
   } = usePosthog();
-  const router = useRouter();
 
   // Custom event form
   const [customEventName, setCustomEventName] = useState("button_clicked");
@@ -290,14 +285,6 @@ export default function EventsPage() {
   const [activeSuperProps, setActiveSuperProps] = useState<Record<string, unknown> | null>(null);
 
   const { toasts, showToast } = useToast();
-
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      router.push("/login");
-    }
-  }, [isAuthenticated, isLoading, router]);
-
-  if (isLoading || !isAuthenticated) return null;
 
   const handleCustomEvent = () => {
     if (!customEventName.trim()) return;
@@ -349,8 +336,7 @@ export default function EventsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
+    <>
       <main className="max-w-5xl mx-auto p-6 space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -362,14 +348,7 @@ export default function EventsPage() {
           <HedgehogGif index={5} size="sm" />
         </div>
 
-        {!isInitialized && (
-          <div className="bg-warning/10 border border-warning/30 rounded-lg p-4 text-warning text-sm">
-            PostHog is not connected. Events will be logged locally but not sent.{" "}
-            <button onClick={() => router.push("/")} className="underline font-medium">
-              Set up your API key
-            </button>
-          </div>
-        )}
+        <NotConnectedNotice effect="Events will be logged locally but not sent." />
 
         {/* ── Event Tracking ── */}
         <section>
@@ -602,6 +581,6 @@ export default function EventsPage() {
       </main>
 
       <ToastStack toasts={toasts} />
-    </div>
+    </>
   );
 }

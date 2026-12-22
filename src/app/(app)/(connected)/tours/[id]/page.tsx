@@ -3,9 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import Navbar from "@/components/Navbar";
 import { usePosthog } from "@/contexts/PosthogContext";
-import { useRequireConnection } from "@/hooks/useRequireConnection";
 import { defaultOptions, findScenario } from "@/lib/scenarios";
 import { BatchSendError, runScenario, type ScenarioResult } from "@/lib/scenarios/run";
 import type { OptionValue, ResultTable, Scenario, ScenarioOption } from "@/lib/scenarios/types";
@@ -286,16 +284,9 @@ function TourWizard({ scenario }: { scenario: Scenario }) {
 }
 
 export default function TourPage() {
-  const ready = useRequireConnection();
   const scenario = findScenario(useParams<{ id: string }>().id);
-  if (!ready) return null;
-
+  if (scenario) return <TourWizard key={scenario.id} scenario={scenario} />;
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      {scenario ? <TourWizard scenario={scenario} /> : (
-        <main className="max-w-3xl mx-auto p-6 text-foreground">There&apos;s no tour here. <Link href="/tours" className="text-cyan underline">See all tours</Link></main>
-      )}
-    </div>
+    <main className="max-w-3xl mx-auto p-6 text-foreground">There&apos;s no tour here. <Link href="/tours" className="text-cyan underline">See all tours</Link></main>
   );
 }

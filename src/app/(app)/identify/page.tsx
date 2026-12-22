@@ -1,10 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/contexts/AuthContext";
 import { usePosthog } from "@/contexts/PosthogContext";
-import Navbar from "@/components/Navbar";
+import NotConnectedNotice from "@/components/NotConnectedNotice";
 import HedgehogGif from "@/components/HedgehogGif";
 import ToastStack from "@/components/ToastStack";
 import { useToast } from "@/hooks/useToast";
@@ -68,7 +66,6 @@ function CollapsibleProfileBlock({
 }
 
 export default function IdentifyPage() {
-  const { isAuthenticated, isLoading } = useAuth();
   const {
     isInitialized,
     identifyUser,
@@ -81,7 +78,6 @@ export default function IdentifyPage() {
     lastRequestError,
     localPersonProperties,
   } = usePosthog();
-  const router = useRouter();
   const { toasts, showToast } = useToast();
 
   const [identifyId, setIdentifyId] = useState("");
@@ -128,12 +124,6 @@ export default function IdentifyPage() {
     });
   }, [isInitialized]);
 
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      router.push("/login");
-    }
-  }, [isAuthenticated, isLoading, router]);
-
   // The profile comes from posthog-js, which is only available in the browser.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -149,8 +139,6 @@ export default function IdentifyPage() {
     if (lastRequestError.at - groupSubmitAtRef.current > 3000) return;
     setGroupError({ status: lastRequestError.status, message: lastRequestError.message });
   }, [lastRequestError]);
-
-  if (isLoading || !isAuthenticated) return null;
 
   const handleIdentify = () => {
     if (!identifyId.trim()) return;
@@ -218,8 +206,7 @@ export default function IdentifyPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
+    <>
       <main className="max-w-7xl mx-auto p-6 space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -231,14 +218,7 @@ export default function IdentifyPage() {
           <HedgehogGif index={2} size="sm" />
         </div>
 
-        {!isInitialized && (
-          <div className="bg-warning/10 border border-warning/30 rounded-lg p-4 text-warning text-sm">
-            PostHog is not connected. Events will not be sent.{" "}
-            <button onClick={() => router.push("/")} className="underline font-medium">
-              Set up your API key
-            </button>
-          </div>
-        )}
+        <NotConnectedNotice />
 
         <section>
           <div className="flex items-center justify-between mb-4">
@@ -489,6 +469,6 @@ export default function IdentifyPage() {
       </main>
 
       <ToastStack toasts={toasts} />
-    </div>
+    </>
   );
 }
