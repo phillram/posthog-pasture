@@ -61,7 +61,7 @@ Then log in with any username + password `test`, continue as a guest, or registe
 
 ## Pages
 
-Each page is themed in its own colour so you can see at a glance which area you're in: Identify purple, Events orange, Errors red, Flags green, Experiments yellow, Journeys brown, Tours cyan, Surveys pink, Sandboxes cyan. The Event Log uses the same palette so each entry's badge matches the area it came from.
+Each page is themed in its own colour so you can see at a glance which area you're in: Identify purple, Events orange, Errors red, Flags green, Experiments yellow, Tours cyan, Surveys pink, Sandboxes cyan. The Event Log uses the same palette so each entry's badge matches the area it came from.
 
 ### Dashboard
 
@@ -117,20 +117,6 @@ Every simulated person is identified with a full profile (name, email, country, 
 
 The results view shows totals, conversion rate, a per-variant breakdown that marks the control and each variant's lift against it, and a table of every simulated user with their assigned variant and conversion status. Two links go to PostHog: the experiments dashboard, and the person list filtered to the users this page created, which is how you clean them up afterwards.
 
-### Journeys
-
-Simulate end-to-end user journeys in your PostHog project. Pick how many simulated users you want, choose one or more of eight pre-built flows (Shopper, Window Shopper, New Signup, Search & Browse, Checkout Abandon, Feature Explorer, Support Ticket, Power User), and pick a person profile preset (Casual, Power User, Enterprise).
-
-Each simulated user gets a randomly-generated identity, has feature flags fetched for them, and runs the full flow — login, profile properties, page views, the journey-specific actions, and logout — so you'll see realistic funnels and paths in PostHog. With multiple flows selected, users are split across them. Your own session is never touched.
-
-Every simulated person is identified with the same full profile shape used by Experiments (name, email, country, signup date, plan tier) and tagged with a `pasture_journey: true` person property so you can filter for users created by this page in PostHog.
-
-An **Event timing** picker controls how event timestamps are spread. Burst keeps every event close to "now" with tiny gaps (good for a quick test). Past hour, Past day, Past 5 / 10 / 15 / 30 days each start the session somewhere inside that window and spread the events across an uneven set of gaps, so trend lines and funnels show natural curves instead of one tall spike. Every timestamp lands at or before now, whatever the flow length or flag count, because PostHog rejects timestamps far in the future.
-
-The results view shows total users, total events sent, a flow breakdown, a per-event tally, and a per-user table. A "View these persons in PostHog →" link opens the person list filtered to `pasture_journey`, which is also how you remove the data a run created.
-
-Every event from one simulated user shares a `$session_id`, so PostHog reads the journey as one session.
-
 ### Tours
 
 Guided wizards that each fill one part of PostHog with realistic data. Pick a tour to choose how the data looks, how many people it covers and when it happened, or send all of them with the default settings.
@@ -138,6 +124,7 @@ Guided wizards that each fill one part of PostHog with realistic data. Pick a to
 | Tour | What it fills |
 | --- | --- |
 | Web analytics | Pageviews with referrers, UTM tags, devices and countries, web vitals, autocapture, heatmaps, rage and dead clicks |
+| User journeys | Funnels and paths from eight journeys, such as shopping, signing up and asking for help, with a call for each flag you choose |
 | Returning users | Retention, stickiness and lifecycle, from the same people coming back each day |
 | People and identity | Anonymous visitors who sign up, visitors without a profile, aliases |
 | Accounts and revenue | `company` groups, subscriptions, renewals, refunds and cancellations |
@@ -192,7 +179,7 @@ Filter by type, search by name or properties, export with Copy JSON or Download 
 
 ## Navigation
 
-Setup → Login / Register → Dashboard → Identify → Events → Errors → Flags → Experiments → Tours → Journeys → Surveys → Event Log → Config
+Setup → Login / Register → Dashboard → Identify → Events → Errors → Flags → Experiments → Tours → Surveys → Event Log → Config
 
 ---
 
@@ -204,15 +191,14 @@ All configuration and session data is kept locally in your browser. Nothing is p
 
 ## Optional: daily data
 
-Three scheduled jobs can keep your project filled without anyone clicking. They are optional, and Pasture works the same without them.
+Two scheduled jobs can keep your project filled without anyone clicking. They are optional, and Pasture works the same without them.
 
 | Job | Runs on | When (UTC) | Sends |
 | --- | --- | --- | --- |
-| `/api/cron/journeys` | Vercel | 14:00 | 50 users across eight journeys |
 | `/api/cron/tours` | Vercel | 15:00 | Every tour except session replay |
 | `daily-replays.yml` | GitHub Actions | 15:30 | Six session replays from the deployed shop |
 
-**Vercel jobs:** set `POSTHOG_API_KEY`, `POSTHOG_HOST` and `CRON_SECRET` in your Vercel project, then redeploy. The [journeys README](./src/app/api/cron/journeys/README.md) has the details. Sizes for the tours job are in each scenario's `daily` field.
+**Vercel job:** set `POSTHOG_API_KEY`, `POSTHOG_HOST` and `CRON_SECRET` in your Vercel project, then redeploy. The [job's README](./src/app/api/cron/tours/README.md) has the details, including how to change what it sends.
 
 **Replay job:** add a repository secret named `POSTHOG_API_KEY` with your project API key. If you deployed your own copy, also add repository variables `PASTURE_URL` and, outside US Cloud, `POSTHOG_HOST`. GitHub pauses scheduled workflows in a public repository after 60 days without activity. Turn it back on from the Actions tab.
 

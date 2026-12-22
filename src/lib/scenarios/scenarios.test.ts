@@ -89,6 +89,26 @@ describe("scenarios that depend on the project", () => {
   });
 });
 
+describe("journeys", () => {
+  const flagsSent = (flags: string) =>
+    new Set(build("journeys", { options: { ...defaultOptions(findScenario("journeys")!), flags } }).events.filter((e) => e.event === "$feature_flag_called").map((e) => e.properties.$feature_flag));
+
+  it.each([
+    ["*all", ["exp", "plain"]],
+    ["*simple", ["plain"]],
+    ["*none", []],
+    ["exp", ["exp"]],
+  ])("with flag choice %s, calls %j", (choice, expected) => {
+    expect([...flagsSent(choice)].sort()).toEqual(expected);
+  });
+
+  it("splits people evenly across the journeys picked", () => {
+    const { events } = build("journeys", { options: { flows: ["shopper", "support_ticket"], profile: "casual", flags: "*none" } });
+    const people = (flow: string) => new Set(events.filter((e) => e.properties.pasture_journey_flow === flow).map((e) => e.distinct_id)).size;
+    expect([people("shopper"), people("support_ticket")]).toEqual([20, 20]);
+  });
+});
+
 describe("experiments", () => {
   it("puts each person in one experiment, and splits people evenly", () => {
     const users = Array.from({ length: 40 }, (_, i) => ({ distinctId: `u${i}`, personProps: {}, flags: { a: "control", b: "test", plain: true } }));

@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/useToast";
 
 // Each type maps to its source feature's color so log entries match the rest of the UI:
 // event/pageview/recording = orange (events), identify/person/group = purple (people),
-// flag = green (flags), error = red (errors), journey = brown (journeys), config = neutral.
+// flag = green (flags), error = red (errors), tour = cyan (tours), config = neutral.
 const typeColors: Record<string, string> = {
   event: "text-primary",
   identify: "text-accent",
@@ -22,7 +22,7 @@ const typeColors: Record<string, string> = {
   person: "text-accent",
   flag: "text-success",
   recording: "text-primary",
-  journey: "text-brown-hover",
+  tour: "text-cyan",
 };
 
 const typeBadgeColors: Record<string, string> = {
@@ -35,10 +35,10 @@ const typeBadgeColors: Record<string, string> = {
   person: "bg-accent/20 text-accent",
   flag: "bg-success/20 text-success",
   recording: "bg-primary/20 text-primary",
-  journey: "bg-brown/20 text-brown-hover",
+  tour: "bg-cyan/20 text-cyan",
 };
 
-const TYPE_OPTIONS = ["all", "event", "identify", "pageview", "group", "error", "config", "person", "flag", "recording", "journey"] as const;
+const TYPE_OPTIONS = ["all", "event", "identify", "pageview", "group", "error", "config", "person", "flag", "recording", "tour"] as const;
 
 interface LogEntry {
   id: string;

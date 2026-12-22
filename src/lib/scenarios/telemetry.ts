@@ -57,6 +57,7 @@ export const telemetry: Scenario = {
   defaultUsers: 30,
   maxUsers: 200,
   daily: { users: 60 },
+  timingNote: "Telemetry covers the past day, because PostHog doesn\'t accept older logs.",
   build(ctx) {
     const services = ["storefront-api", "catalog", "payments"];
     const logs = new Map<string, unknown[]>(services.map((s) => [s, []]));

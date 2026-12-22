@@ -3,7 +3,7 @@ import { buildPersonProps, generateUsername, randomProfilePreset } from "../simu
 import type { TimingMode } from "../timing";
 import { defaultOptions } from "./index";
 import { fetchRemote } from "./remote";
-import type { OptionValue, RemoteConfig, Scenario, ScenarioOutput } from "./types";
+import type { OptionValue, RemoteConfig, ResultTable, Scenario, ScenarioOutput } from "./types";
 
 export interface ScenarioRunOptions {
   target: PosthogTarget;
@@ -21,6 +21,7 @@ export interface ScenarioResult {
   totalEvents: number;
   telemetry: { logs: number; spans: number; metrics: number } | null;
   skipped: string | null;
+  tables: ResultTable[];
   /** One event of each kind, for the "what was sent" view. */
   samples: ScenarioOutput["events"];
 }
@@ -85,6 +86,7 @@ export async function runScenario(scenario: Scenario, run: ScenarioRunOptions): 
     totalEvents: output.events.length,
     telemetry: output.otlp?.counts ?? null,
     skipped: output.skipped ?? null,
+    tables: output.tables ?? [],
     samples,
   };
 }

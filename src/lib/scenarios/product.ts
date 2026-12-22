@@ -55,6 +55,7 @@ export const retention: Scenario = {
   defaultUsers: 80,
   maxUsers: 400,
   daily: { users: 160, options: { days: 1 } },
+  timingNote: "Visits are spread over the days of history you picked.",
   build(ctx) {
     const events: CaptureEvent[] = [];
     const days = Number(ctx.options.days);

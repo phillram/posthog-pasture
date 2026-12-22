@@ -1,17 +1,5 @@
 import { randomPurchaseProps } from "./purchase";
-
-// User generation, person presets, and the protocol marker live in
-// `simulatedUsers.ts` and are shared with the Experiments page.
-export {
-  generateUsername,
-  buildPersonProps,
-  randomProfilePreset,
-  type ProfilePreset,
-} from "./simulatedUsers";
-
-function randomFrom<T>(arr: readonly T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
+import { pick } from "./random";
 
 // ── Step + Flow types ────────────────────────────────────────────────────────
 
@@ -53,7 +41,7 @@ function productProps(): Record<string, unknown> {
   const merch = randomPurchaseProps();
   return {
     sku: merch.item,
-    category: randomFrom(PRODUCT_CATEGORIES),
+    category: pick(PRODUCT_CATEGORIES),
     price: merch.price,
   };
 }
@@ -127,7 +115,7 @@ export const FLOWS: Flow[] = [
     steps: [
       { event: "pasture_user_logged_in", props: { method: "email" } },
       pageview("/"),
-      { event: "pasture_search_performed", dynamicProps: () => ({ query: randomFrom(SEARCH_QUERIES) }) },
+      { event: "pasture_search_performed", dynamicProps: () => ({ query: pick(SEARCH_QUERIES) }) },
       pageview("/search"),
       { event: "pasture_product_viewed", dynamicProps: productProps },
       { event: "pasture_product_viewed", dynamicProps: productProps },
@@ -172,10 +160,10 @@ export const FLOWS: Flow[] = [
     steps: [
       { event: "pasture_user_logged_in", props: { method: "email" } },
       pageview("/help"),
-      { event: "pasture_search_performed", dynamicProps: () => ({ query: randomFrom(SEARCH_QUERIES) }) },
+      { event: "pasture_search_performed", dynamicProps: () => ({ query: pick(SEARCH_QUERIES) }) },
       {
         event: "pasture_form_submitted",
-        dynamicProps: () => ({ form_name: "support", subject: randomFrom(SUPPORT_SUBJECTS) }),
+        dynamicProps: () => ({ form_name: "support", subject: pick(SUPPORT_SUBJECTS) }),
       },
       { event: "pasture_user_logged_out" },
     ],
@@ -203,19 +191,4 @@ export const FLOWS: Flow[] = [
 
 export function findFlow(id: string): Flow | undefined {
   return FLOWS.find((f) => f.id === id);
-}
-
-/**
- * Average step count across the chosen flows. Used by the configure step's
- * "≈ N events will be sent" estimator. Includes the flow's own steps, the two
- * events every runner adds per user, and one event per exposed flag.
- */
-export function avgEventsPerUser(selectedFlowIds: string[], flagsCount: number): number {
-  if (selectedFlowIds.length === 0) return 0;
-  const stepsAvg =
-    selectedFlowIds.reduce((sum, id) => sum + (findFlow(id)?.steps.length ?? 0), 0) /
-    selectedFlowIds.length;
-  // +2 for $identify and the protocol marker $set, +flagsCount for one
-  // $feature_flag_called per exposed flag (or 0).
-  return Math.round(stepsAvg + 2 + flagsCount);
 }

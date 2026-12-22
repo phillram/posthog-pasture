@@ -8,7 +8,7 @@ import { usePosthog } from "@/contexts/PosthogContext";
 import { useRequireConnection } from "@/hooks/useRequireConnection";
 import { defaultOptions, findScenario } from "@/lib/scenarios";
 import { BatchSendError, runScenario, type ScenarioResult } from "@/lib/scenarios/run";
-import type { OptionValue, Scenario, ScenarioOption } from "@/lib/scenarios/types";
+import type { OptionValue, ResultTable, Scenario, ScenarioOption } from "@/lib/scenarios/types";
 import { simulatedPersonsUrl } from "@/lib/simulatedUsers";
 import { TIMING_MODES, type TimingMode } from "@/lib/timing";
 
@@ -16,6 +16,7 @@ const STEPS = ["What you'll send", "Shape the data", "People and timing", "Revie
 
 const PRIMARY = "py-2.5 px-5 bg-cyan hover:bg-cyan-hover text-black font-semibold rounded-lg text-sm transition-colors disabled:opacity-50";
 const SECONDARY = "py-2.5 px-5 bg-cyan/10 hover:bg-cyan/20 text-cyan border border-cyan/30 rounded-lg text-sm transition-colors";
+const SELECT = "max-w-full px-3 py-2 bg-input-bg border border-cyan/30 rounded-lg text-foreground text-sm";
 const PANEL = "bg-card border border-cyan/30 rounded-xl p-6";
 
 function chip(active: boolean): string {
@@ -35,27 +36,85 @@ function NumberField(props: { id: string; value: number; min: number; max: numbe
   );
 }
 
+function FlagField({ id, option, value, onChange }: { id: string; option: Extract<ScenarioOption, { type: "flag" }>; value: string; onChange: (v: string) => void }) {
+  const { featureFlags } = usePosthog();
+  const keys = Object.keys(featureFlags).sort();
+  const groups = [
+    { label: "Flags with variants", keys: keys.filter((key) => typeof featureFlags[key] === "string") },
+    { label: "Other flags", keys: keys.filter((key) => typeof featureFlags[key] !== "string") },
+  ].filter((group) => group.keys.length > 0);
+  return (
+    <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={SELECT}>
+      {option.choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+      {groups.map((group) => (
+        <optgroup key={group.label} label={group.label}>
+          {group.keys.map((key) => <option key={key} value={key}>{key}</option>)}
+        </optgroup>
+      ))}
+    </select>
+  );
+}
+
+function MultiField({ option, value, onChange }: { option: Extract<ScenarioOption, { type: "multi" }>; value: string[]; onChange: (v: string[]) => void }) {
+  return (
+    <div className="grid sm:grid-cols-2 gap-2">
+      {option.choices.map((choice) => {
+        const picked = value.includes(choice.value);
+        const isLast = picked && value.length === 1;
+        return (
+          <button key={choice.value} type="button" aria-pressed={picked} disabled={isLast} title={isLast ? "Pick at least one" : undefined} onClick={() => onChange(picked ? value.filter((v) => v !== choice.value) : [...value, choice.value])} className={`${chip(picked)} text-left`}>
+            <span className="block">{choice.label}</span><span className="block text-xs opacity-80">{choice.help}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function OptionField({ option, value, onChange }: { option: ScenarioOption; value: OptionValue; onChange: (v: OptionValue) => void }) {
   const id = `option-${option.id}`;
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="block text-foreground text-sm font-medium">{option.label}</label>
+      {option.type === "multi" ? <p className="text-foreground text-sm font-medium">{option.label}</p> : <label htmlFor={id} className="block text-foreground text-sm font-medium">{option.label}</label>}
       <p className="text-muted text-xs">{option.help}</p>
       {option.type === "number" && <NumberField id={id} value={Number(value)} min={option.min} max={option.max} unit={option.unit} presets={option.presets} onChange={onChange} />}
       {option.type === "select" && (
-        <select id={id} value={String(value)} onChange={(e) => onChange(e.target.value)} className="px-3 py-2 bg-input-bg border border-cyan/30 rounded-lg text-foreground text-sm">
+        <select id={id} value={String(value)} onChange={(e) => onChange(e.target.value)} className={SELECT}>
           {option.choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
         </select>
       )}
       {option.type === "toggle" && <input id={id} type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} className="w-5 h-5 accent-cyan" />}
+      {option.type === "multi" && <MultiField option={option} value={value as string[]} onChange={onChange} />}
+      {option.type === "flag" && <FlagField id={id} option={option} value={String(value)} onChange={onChange} />}
     </div>
   );
 }
 
 function shownValue(option: ScenarioOption, value: OptionValue): string {
   if (option.type === "toggle") return value ? "On" : "Off";
-  if (option.type === "select") return option.choices.find((c) => c.value === value)?.label ?? String(value);
+  if (option.type === "multi") return `${(value as string[]).length} of ${option.choices.length}`;
+  if (option.type === "select" || option.type === "flag") return option.choices.find((c) => c.value === value)?.label ?? String(value);
   return `${value}${option.unit === "%" ? "%" : option.unit ? ` ${option.unit}` : ""}`;
+}
+
+function ResultTableView({ table }: { table: ResultTable }) {
+  return (
+    <section className={PANEL}>
+      <h2 className="text-foreground font-semibold mb-3">{table.title}</h2>
+      <div className="overflow-auto max-h-96">
+        <table className="w-full text-sm text-foreground">
+          <thead className="sticky top-0 bg-card text-muted text-xs">
+            <tr>{table.columns.map((name) => <th key={name} className="text-left font-semibold pb-2 pr-4">{name}</th>)}</tr>
+          </thead>
+          <tbody>
+            {table.rows.map((row, i) => (
+              <tr key={i} className="border-t border-border/50">{row.map((cell, j) => <td key={j} className="py-1.5 pr-4 text-xs">{cell}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
 }
 
 function Results({ scenario, result, appHost, personsUrl }: { scenario: Scenario; result: ScenarioResult; appHost: string; personsUrl: string }) {
@@ -89,6 +148,7 @@ function Results({ scenario, result, appHost, personsUrl }: { scenario: Scenario
           {!result.telemetry && <a href={personsUrl} target="_blank" rel="noopener noreferrer" className={SECONDARY}>People from tours</a>}
         </div>
       </section>
+      {result.tables.map((table) => <ResultTableView key={table.title} table={table} />)}
       {result.samples.length > 0 && (
         <section className={PANEL}>
           <h2 className="text-foreground font-semibold mb-3">One example of each event</h2>
@@ -105,7 +165,7 @@ function Results({ scenario, result, appHost, personsUrl }: { scenario: Scenario
 }
 
 function TourWizard({ scenario }: { scenario: Scenario }) {
-  const { config, isInitialized, captureEvent } = usePosthog();
+  const { config, isInitialized, captureEvent, addLog } = usePosthog();
   const [step, setStep] = useState(0);
   const [options, setOptions] = useState(() => defaultOptions(scenario));
   const [userCount, setUserCount] = useState(scenario.defaultUsers);
@@ -115,8 +175,6 @@ function TourWizard({ scenario }: { scenario: Scenario }) {
   const [error, setError] = useState("");
 
   const appHost = config.apiHost.includes("eu.") ? "https://eu.posthog.com" : "https://us.posthog.com";
-  // These two decide their own dates, so the timing question would do nothing.
-  const ownsTiming = scenario.id === "retention" || scenario.id === "telemetry";
 
   const send = async () => {
     setError("");
@@ -130,6 +188,8 @@ function TourWizard({ scenario }: { scenario: Scenario }) {
       });
       setResult(sent);
       captureEvent("pasture_tour_completed", { tour: scenario.id, events_sent: sent.totalEvents, skipped: Boolean(sent.skipped) });
+      // One local entry, so the Event Log shows the run without a line per simulated event.
+      addLog({ type: "tour", name: `${scenario.label} tour summary`, properties: { total_events: sent.totalEvents, events_by_name: sent.eventCounts, telemetry: sent.telemetry, skipped: sent.skipped } });
     } catch (err) {
       const partial = err instanceof BatchSendError && err.sentEvents > 0 ? ` ${err.sentEvents} of ${err.totalEvents} events arrived first.` : "";
       setError(`${(err as Error).message}.${partial}`);
@@ -170,10 +230,10 @@ function TourWizard({ scenario }: { scenario: Scenario }) {
                 <div className="space-y-2">
                   <label htmlFor="user-count" className="block text-foreground text-sm font-medium">Simulated people</label>
                   <p className="text-muted text-xs">Up to {scenario.maxUsers}. Your own session isn&apos;t touched.</p>
-                  <NumberField id="user-count" value={userCount} min={1} max={scenario.maxUsers} presets={[10, 25, 50, 100].filter((n) => n <= scenario.maxUsers)} onChange={setUserCount} />
+                  <NumberField id="user-count" value={userCount} min={1} max={scenario.maxUsers} presets={[10, 25, 50, 100, 200, 500].filter((n) => n <= scenario.maxUsers)} onChange={setUserCount} />
                 </div>
-                {ownsTiming ? (
-                  <p className="text-muted text-sm">{scenario.id === "retention" ? "Visits are spread over the days of history you picked." : "Telemetry covers the past day, because PostHog doesn't accept older logs."}</p>
+                {scenario.timingNote ? (
+                  <p className="text-muted text-sm">{scenario.timingNote}</p>
                 ) : (
                   <fieldset className="space-y-2">
                     <legend className="text-foreground text-sm font-medium">When it happened</legend>
@@ -194,7 +254,7 @@ function TourWizard({ scenario }: { scenario: Scenario }) {
                   <div key={option.id}><dt className="text-muted text-xs">{option.label}</dt><dd className="text-foreground">{shownValue(option, options[option.id])}</dd></div>
                 ))}
                 <div><dt className="text-muted text-xs">Simulated people</dt><dd className="text-foreground">{userCount}</dd></div>
-                {!ownsTiming && <div><dt className="text-muted text-xs">When it happened</dt><dd className="text-foreground">{TIMING_MODES.find((m) => m.id === timingMode)?.label}</dd></div>}
+                {!scenario.timingNote && <div><dt className="text-muted text-xs">When it happened</dt><dd className="text-foreground">{TIMING_MODES.find((m) => m.id === timingMode)?.label}</dd></div>}
               </dl>
             )}
           </section>

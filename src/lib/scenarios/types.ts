@@ -15,13 +15,17 @@ export interface SimUser {
   flags: Record<string, FlagValue>;
 }
 
-export type OptionValue = number | string | boolean;
+export type OptionValue = number | string | boolean | string[];
 
 /** One extra question a tour asks before it runs. */
 export type ScenarioOption = { id: string; label: string; help: string } & (
   | { type: "number"; min: number; max: number; unit?: string; presets: number[]; default: number }
   | { type: "select"; choices: { value: string; label: string }[]; default: string }
   | { type: "toggle"; default: boolean }
+  /** Pick any number of choices, but at least one. */
+  | { type: "multi"; choices: { value: string; label: string; help: string }[]; default: string[] }
+  /** Pick one of the project's flags, or one of `choices`. Flag keys can't contain "*", so choices start with it. */
+  | { type: "flag"; choices: { value: string; label: string }[]; default: string }
 );
 
 export interface RemoteSurvey {
@@ -85,8 +89,16 @@ export interface OtlpPayload {
   counts: { logs: number; spans: number; metrics: number };
 }
 
+/** A table for the results page. */
+export interface ResultTable {
+  title: string;
+  columns: string[];
+  rows: (string | number)[][];
+}
+
 export interface ScenarioOutput {
   events: CaptureEvent[];
+  tables?: ResultTable[];
   otlp?: OtlpPayload;
   /** Set when the project lacks something this scenario needs. */
   skipped?: string;
@@ -107,6 +119,8 @@ export interface Scenario {
   maxUsers: number;
   /** How the daily cron runs it. Options left out keep their defaults. */
   daily: { users: number; options?: Record<string, OptionValue> };
+  /** Set when the scenario picks its own dates. Shown instead of the timing question. */
+  timingNote?: string;
   needsFlags?: boolean;
   needsRemote?: keyof RemoteConfig;
   build: (ctx: ScenarioContext) => ScenarioOutput;
