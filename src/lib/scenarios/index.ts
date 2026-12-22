@@ -1,5 +1,6 @@
 import { aiObservability, mcpAnalytics } from "./ai";
 import { errors } from "./errors";
+import { journeys } from "./journeys";
 import { mobile } from "./mobile";
 import { accounts, earlyAccess, experiments, productTours, retention, surveys } from "./product";
 import { telemetry } from "./telemetry";
@@ -9,6 +10,7 @@ import { csp, identity, webAnalytics } from "./web";
 /** Every tour, in the order the Tours page lists them. The daily cron runs them all. */
 export const SCENARIOS: Scenario[] = [
   webAnalytics,
+  journeys,
   retention,
   identity,
   accounts,

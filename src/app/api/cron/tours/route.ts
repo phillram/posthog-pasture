@@ -1,5 +1,5 @@
 // Runs every tour once a day with the sizes in each scenario's `daily` field.
-// Setup is the same as the journeys cron: see ../journeys/README.md.
+// Setup, env vars, and how to turn it off are in this folder's README.
 //
 // `?only=errors,ai` runs a subset, for testing by hand.
 

@@ -1,0 +1,38 @@
+# Daily tours job (optional)
+
+Runs every tour once a day, so your PostHog project stays full without anyone clicking. Session replay is separate, because a recording needs a real browser: see `.github/workflows/daily-replays.yml`.
+
+Pasture works the same without this job. To leave it out, remove the `crons` block from `vercel.json`.
+
+## Setup on Vercel
+
+1. Add three environment variables in your Vercel project, under **Settings → Environment Variables**:
+
+   | Name | Value |
+   | --- | --- |
+   | `POSTHOG_API_KEY` (or `POSTHOG_PROJECT_API_KEY`) | Your PostHog project API key, the same one you use in Pasture |
+   | `POSTHOG_HOST` (or `NEXT_PUBLIC_POSTHOG_HOST`) | `https://us.i.posthog.com` or `https://eu.i.posthog.com` |
+   | `CRON_SECRET` | A random string. Vercel sends it with each scheduled request |
+
+2. Redeploy. The job runs at 15:00 UTC. Change the time in `vercel.json`.
+
+## Change what it sends
+
+Each tour in `src/lib/scenarios/` has a `daily` field with the number of people and any options. Options left out use the tour's defaults. It doesn't affect runs from the Tours page.
+
+## Run it by hand
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" \
+  "https://your-pasture.vercel.app/api/cron/tours?only=journeys,errors"
+```
+
+Leave out `only` to run every tour. The response lists what each tour sent. If one fails, the others still run and the response names the one that failed.
+
+## Other hosts
+
+Any scheduler that can send that request works. It's a `GET` with the `Authorization` header.
+
+## Turn it off
+
+Remove the environment variables, or delete the entry from `vercel.json`.

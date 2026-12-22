@@ -41,7 +41,7 @@ export default function Navbar() {
             <Link href="/tours" className="text-muted hover:text-cyan transition-colors">
               🎒 Tours
             </Link>
-            <Link href="/journeys" className="text-muted hover:text-brown-hover transition-colors">
+            <Link href="/tours/journeys" className="text-muted hover:text-cyan transition-colors">
               🛤️ Journeys
             </Link>
             <Link href="/surveys" className="text-muted hover:text-pink transition-colors">
