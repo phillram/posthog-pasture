@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/journeys",
       "schedule": "0 14 * * *"
+    },
+    {
+      "path": "/api/cron/tours",
+      "schedule": "0 15 * * *"
     }
   ]
 }

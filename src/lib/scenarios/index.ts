@@ -6,7 +6,7 @@ import { telemetry } from "./telemetry";
 import type { OptionValue, Scenario } from "./types";
 import { csp, identity, webAnalytics } from "./web";
 
-/** Every tour, in the order the Tours page lists them. */
+/** Every tour, in the order the Tours page lists them. The daily cron runs them all. */
 export const SCENARIOS: Scenario[] = [
   webAnalytics,
   retention,
