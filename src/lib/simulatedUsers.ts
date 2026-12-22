@@ -280,7 +280,7 @@ export function buildPersonProps(
 // through events. The marker is sent as a separate `$set` event appended after
 // the `$identify` so the protocol is decoupled from the core profile shape.
 
-export type PastureProtocol = "pasture_experiment" | "pasture_journey";
+export type PastureProtocol = "pasture_experiment" | "pasture_journey" | "pasture_tour";
 
 export function buildProtocolMarkerEvent(
   username: string,

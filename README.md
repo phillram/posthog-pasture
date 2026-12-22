@@ -61,7 +61,7 @@ Then log in with any username + password `test`, continue as a guest, or registe
 
 ## Pages
 
-Each page is themed in its own colour so you can see at a glance which area you're in: Identify purple, Events orange, Errors red, Flags green, Experiments yellow, Journeys brown, Surveys pink, Sandboxes cyan. The Event Log uses the same palette so each entry's badge matches the area it came from.
+Each page is themed in its own colour so you can see at a glance which area you're in: Identify purple, Events orange, Errors red, Flags green, Experiments yellow, Journeys brown, Tours cyan, Surveys pink, Sandboxes cyan. The Event Log uses the same palette so each entry's badge matches the area it came from.
 
 ### Dashboard
 
@@ -131,6 +131,21 @@ The results view shows total users, total events sent, a flow breakdown, a per-e
 
 Every event from one simulated user shares a `$session_id`, so PostHog reads the journey as one session.
 
+### Tours
+
+Guided wizards that each fill one part of PostHog with realistic data. Pick a tour to choose how the data looks, how many people it covers and when it happened, or send all of them with the default settings.
+
+| Tour | What it fills |
+| --- | --- |
+| Web analytics | Pageviews with referrers, UTM tags, devices and countries, web vitals, autocapture, heatmaps, rage and dead clicks |
+| Returning users | Retention, stickiness and lifecycle, from the same people coming back each day |
+| People and identity | Anonymous visitors who sign up, visitors without a profile, aliases |
+| Accounts and revenue | `company` groups, subscriptions, renewals, refunds and cancellations |
+| Mobile app | App lifecycle events and screen views from iOS, Android and React Native |
+| CSP violations | Content security policy reports |
+
+Each tour lives in `src/lib/scenarios/`.
+
 ### Surveys
 
 Auto-loads the surveys from your PostHog project on arrival. By default only Running surveys are shown, grouped by status and sorted alphabetically inside each group. Flip "Show all statuses" to also see drafts, scheduled, and completed surveys. A status breakdown across the top shows how many of each you have. Reload Surveys refetches from PostHog.
@@ -162,7 +177,7 @@ Filter by type, search by name or properties, export with Copy JSON or Download 
 
 ## Navigation
 
-Setup → Login / Register → Dashboard → Identify → Events → Errors → Flags → Experiments → Journeys → Surveys → Event Log → Config
+Setup → Login / Register → Dashboard → Identify → Events → Errors → Flags → Experiments → Tours → Journeys → Surveys → Event Log → Config
 
 ---
 

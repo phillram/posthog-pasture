@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { uuidv7 } from "../random";
+import { SCENARIOS, defaultOptions, findScenario } from "./index";
+import type { RemoteConfig, Scenario, ScenarioContext } from "./types";
+
+const NOW = Date.UTC(2026, 5, 15, 12);
+
+const REMOTE: RemoteConfig = {
+  surveys: [
+    { id: "s1", name: "NPS", type: "popover", start_date: "2026-01-01", end_date: null, questions: [{ id: "q1", type: "rating", question: "Score?", scale: 10 }, { type: "open", question: "Why?" }] },
+    { id: "ended", name: "Old", type: "popover", start_date: "2026-01-01", end_date: "2026-02-01", questions: [] },
+  ],
+  tours: [{ id: "t1", name: "Welcome", start_date: "2026-01-01", steps: [{ id: "a" }, { id: "b" }] }],
+  earlyAccessFeatures: [{ name: "Beta", flagKey: "beta", stage: "beta" }],
+};
+
+function context(scenario: Scenario, overrides: Partial<ScenarioContext> = {}): ScenarioContext {
+  return {
+    now: NOW,
+    timingMode: "1d",
+    users: Array.from({ length: 40 }, (_, i) => ({ distinctId: `user_${i}`, personProps: { name: `user_${i}` }, flags: { exp: i % 2 ? "test" : "control", plain: true } })),
+    options: defaultOptions(scenario),
+    remote: REMOTE,
+    siteUrl: "https://shop.test",
+    tags: { pasture_tour_id: scenario.id },
+    ...overrides,
+  };
+}
+
+function build(id: string, overrides: Partial<ScenarioContext> = {}) {
+  const scenario = findScenario(id)!;
+  return scenario.build(context(scenario, overrides));
+}
+
+describe.each(SCENARIOS.map((s) => [s.id, s] as const))("%s", (_, scenario) => {
+  const output = scenario.build(context(scenario));
+
+  it("produces data, tagged with its tour and never dated in the future", () => {
+    expect(output.skipped).toBeUndefined();
+    expect(output.events.length + (output.otlp?.counts.logs ?? 0)).toBeGreaterThan(0);
+    for (const event of output.events) {
+      expect(event.properties.pasture_tour_id).toBe(scenario.id);
+      expect(Date.parse(event.timestamp)).toBeLessThanOrEqual(NOW);
+    }
+  });
+
+  it("gives each session a v7 ID stamped with its first event, or PostHog builds no session", () => {
+    const firstEvent = new Map<string, number>();
+    for (const event of output.events) {
+      const id = event.properties.$session_id as string | undefined;
+      if (id && !firstEvent.has(id)) firstEvent.set(id, Date.parse(event.timestamp));
+    }
+    for (const [id, startedAt] of firstEvent) {
+      expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      expect(parseInt(id.replaceAll("-", "").slice(0, 12), 16)).toBe(startedAt);
+    }
+  });
+});
+
+describe("uuidv7", () => {
+  it("never repeats for the same time", () => {
+    expect(new Set(Array.from({ length: 500 }, () => uuidv7(NOW))).size).toBe(500);
+  });
+});
+
+describe("retention", () => {
+  it("brings the same people back on a later day", () => {
+    const people = (now: number) => new Set(build("retention", { now, options: { days: 1 } }).events.map((e) => e.distinct_id));
+    const today = people(NOW);
+    const tomorrow = people(NOW + 86_400_000);
+    expect([...today].some((id) => tomorrow.has(id))).toBe(true);
+  });
+});
+
+describe("identity", () => {
+  it("moves a visitor from the anonymous ID to the account when they sign up", () => {
+    const { events } = build("identity", { options: { signupPct: 100 }, users: [{ distinctId: "account", personProps: {}, flags: {} }] });
+    const at = events.findIndex((e) => e.event === "$identify");
+    const anonId = events[at].properties.$anon_distinct_id;
+    expect(at).toBeGreaterThan(0);
+    expect(events.slice(0, at).every((e) => e.distinct_id === anonId)).toBe(true);
+    expect(events.slice(at).every((e) => e.distinct_id === "account")).toBe(true);
+  });
+});
