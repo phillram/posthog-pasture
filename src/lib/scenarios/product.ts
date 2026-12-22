@@ -1,0 +1,163 @@
+import { chance, hashUnit, pick, randInt } from "../random";
+import { randomPurchaseProps } from "../purchase";
+import { Session, randomDevice, webProps } from "./session";
+import type { CaptureEvent, Scenario, SimUser } from "./types";
+
+const DAY_MS = 86_400_000;
+const WEEK_MS = 7 * DAY_MS;
+const COHORT_WEEKS = 8;
+
+// ── Retention ────────────────────────────────────────────────────────────────
+
+/** Odds that a regular shows up on a given day, by weeks since they joined. */
+export function returnOdds(weeksSinceJoining: number): number {
+  return 12 + 48 * Math.pow(0.7, weeksSinceJoining);
+}
+
+/**
+ * The same person on every run: `userNumber` in the group that joined in the
+ * week `weekStartMs` falls in. Retention needs IDs that come back.
+ */
+function regularUser(weekIndex: number, userNumber: number): SimUser {
+  const distinctId = `pasture_regular_w${weekIndex}_${String(userNumber).padStart(3, "0")}`;
+  const plan = hashUnit(`plan:${distinctId}`);
+  return {
+    distinctId,
+    flags: {},
+    personProps: {
+      name: distinctId,
+      email: `${distinctId}@pasture.test`,
+      plan: plan < 0.6 ? "free" : plan < 0.9 ? "pro" : "enterprise",
+      signup_date: new Date(weekIndex * WEEK_MS).toISOString(),
+      pasture_simulated: true,
+      pasture_regular: true,
+    },
+  };
+}
+
+export const retention: Scenario = {
+  id: "retention",
+  label: "Returning users",
+  emoji: "🔁",
+  description: "The same people come back day after day, and each weekly group slowly fades.",
+  sends: [
+    "Repeat visits from stable users, so retention, stickiness and lifecycle charts fill in",
+    "Feature use, searches and purchases on each visit",
+  ],
+  destinations: [
+    { label: "New retention insight", path: "/insights/new?insight=RETENTION" },
+    { label: "Cohorts", path: "/cohorts" },
+  ],
+  options: [
+    { id: "days", type: "number", label: "Days of history", help: "How many past days to fill. Running this twice adds the visits twice.", min: 1, max: 30, unit: "days", presets: [1, 7, 14, 30], default: 14 },
+  ],
+  defaultUsers: 80,
+  maxUsers: 400,
+  daily: { users: 160, options: { days: 1 } },
+  build(ctx) {
+    const events: CaptureEvent[] = [];
+    const days = Number(ctx.options.days);
+    const perWeek = Math.max(1, Math.round(ctx.users.length / COHORT_WEEKS));
+    let index = 0;
+
+    for (let daysAgo = days - 1; daysAgo >= 0; daysAgo--) {
+      const dayEnd = ctx.now - daysAgo * DAY_MS;
+      const currentWeek = Math.floor(dayEnd / WEEK_MS);
+      for (let weeksAgo = 0; weeksAgo < COHORT_WEEKS; weeksAgo++) {
+        for (let n = 1; n <= perWeek; n++) {
+          if (!chance(returnOdds(weeksAgo))) continue;
+          const user = regularUser(currentWeek - weeksAgo, n);
+          const session = new Session({ ...ctx, timingMode: "1d" }, user, {
+            index: index++,
+            now: dayEnd,
+            common: { ...randomDevice(), ...webProps(ctx.siteUrl, "/dashboard", "Dashboard") },
+          });
+          session.add("pasture_user_logged_in", { method: "email" });
+          session.add("$pageview");
+          for (let i = 0; i < randInt(1, 4); i++) {
+            session.add("pasture_feature_used", { feature: pick(["charts", "reports", "exports", "dashboards", "alerts"]) });
+          }
+          if (chance(12)) session.add("pasture_purchase", randomPurchaseProps());
+          events.push(...session.build());
+        }
+      }
+    }
+    return { events };
+  },
+};
+
+// ── Accounts and revenue ─────────────────────────────────────────────────────
+
+const COMPANIES = [
+  "Bramble & Co", "Quill Logistics", "Burrow Bank", "Thicket Travel", "Acorn Health", "Mossy Media",
+  "Hollow Tree Homes", "Fernway Foods", "Dewdrop Design", "Nightfall Games", "Hedgerow HR", "Root & Stem",
+].map((name, i) => ({
+  key: `pasture_company_${String(i + 1).padStart(2, "0")}`,
+  name,
+  industry: ["retail", "logistics", "finance", "travel", "healthcare", "media"][i % 6],
+  plan: (["starter", "growth", "enterprise"] as const)[i % 3],
+  employees: [12, 45, 180, 600][i % 4],
+}));
+
+const PLAN_PRICE = { starter: 49, growth: 299, enterprise: 1499 } as const;
+
+export const accounts: Scenario = {
+  id: "accounts",
+  label: "Accounts and revenue",
+  emoji: "🏢",
+  description: "People at twelve companies use the product, and their companies subscribe, upgrade and cancel.",
+  sends: [
+    "Company groups with industry, plan and size",
+    "Events tied to a company, for group insights",
+    "Subscriptions, renewals, refunds and cancellations with amounts and currencies",
+  ],
+  destinations: [
+    { label: "Revenue analytics", path: "/revenue_analytics" },
+    { label: "People and groups", path: "/persons" },
+  ],
+  options: [
+    { id: "churnPct", type: "number", label: "Cancellation rate", help: "Subscriptions that end in this run.", min: 0, max: 100, unit: "%", presets: [0, 8, 25], default: 8 },
+    { id: "currency", type: "select", label: "Currency", help: "PostHog converts amounts to your project's currency.", choices: [{ value: "mixed", label: "Mixed" }, { value: "USD", label: "USD" }, { value: "EUR", label: "EUR" }, { value: "GBP", label: "GBP" }], default: "mixed" },
+  ],
+  defaultUsers: 36,
+  maxUsers: 300,
+  daily: { users: 36 },
+  build(ctx) {
+    const events: CaptureEvent[] = COMPANIES.map((company) => ({
+      event: "$groupidentify",
+      distinct_id: `$company_${company.key}`,
+      timestamp: new Date(ctx.now).toISOString(),
+      properties: {
+        ...ctx.tags,
+        $group_type: "company",
+        $group_key: company.key,
+        $group_set: { name: company.name, industry: company.industry, plan: company.plan, employees: company.employees, pasture_simulated: true },
+      },
+    }));
+
+    ctx.users.forEach((user, index) => {
+      const company = COMPANIES[index % COMPANIES.length];
+      const currency = ctx.options.currency === "mixed" ? pick(["USD", "EUR", "GBP"]) : String(ctx.options.currency);
+      const amount = PLAN_PRICE[company.plan];
+      const session = new Session(ctx, user, {
+        index,
+        common: { $groups: { company: company.key }, ...randomDevice() },
+      });
+      session.add("pasture_user_logged_in", { method: "sso" });
+      session.add("pasture_feature_used", { feature: pick(["team_invites", "billing", "audit_log"]) });
+
+      const billing = { plan: company.plan, currency, subscription_id: `sub_${company.key}` };
+      if (chance(Number(ctx.options.churnPct))) {
+        session.add("pasture_subscription_cancelled", { ...billing, reason: pick(["too_expensive", "missing_feature", "switched"]) });
+      } else if (chance(35)) {
+        session.add("pasture_subscription_started", { ...billing, $revenue: amount, amount });
+      } else if (chance(50)) {
+        session.add("pasture_subscription_renewed", { ...billing, $revenue: amount, amount });
+      } else if (chance(20)) {
+        session.add("pasture_refund_issued", { ...billing, $revenue: -amount, amount: -amount });
+      }
+      events.push(...session.build());
+    });
+    return { events };
+  },
+};

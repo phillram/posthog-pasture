@@ -1,0 +1,22 @@
+import { mobile } from "./mobile";
+import { accounts, retention } from "./product";
+import type { OptionValue, Scenario } from "./types";
+import { csp, identity, webAnalytics } from "./web";
+
+/** Every tour, in the order the Tours page lists them. */
+export const SCENARIOS: Scenario[] = [
+  webAnalytics,
+  retention,
+  identity,
+  accounts,
+  mobile,
+  csp,
+];
+
+export function findScenario(id: string): Scenario | undefined {
+  return SCENARIOS.find((s) => s.id === id);
+}
+
+export function defaultOptions(scenario: Scenario): Record<string, OptionValue> {
+  return Object.fromEntries(scenario.options.map((o) => [o.id, o.default]));
+}

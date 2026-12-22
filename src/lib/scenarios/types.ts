@@ -1,0 +1,113 @@
+import type { FlagValue } from "../posthogIngest";
+import type { TimingMode } from "../timing";
+
+export type CaptureEvent = {
+  event: string;
+  distinct_id: string;
+  timestamp: string;
+  properties: Record<string, unknown>;
+};
+
+export interface SimUser {
+  distinctId: string;
+  personProps: Record<string, unknown>;
+  /** Flag values PostHog assigned. Empty unless the scenario sets `needsFlags`. */
+  flags: Record<string, FlagValue>;
+}
+
+export type OptionValue = number | string | boolean;
+
+/** One extra question a tour asks before it runs. */
+export type ScenarioOption = { id: string; label: string; help: string } & (
+  | { type: "number"; min: number; max: number; unit?: string; presets: number[]; default: number }
+  | { type: "select"; choices: { value: string; label: string }[]; default: string }
+  | { type: "toggle"; default: boolean }
+);
+
+export interface RemoteSurvey {
+  id: string;
+  name: string;
+  type: string;
+  start_date: string | null;
+  end_date: string | null;
+  current_iteration?: number | null;
+  current_iteration_start_date?: string | null;
+  questions: {
+    id?: string;
+    type: string;
+    question: string;
+    scale?: number;
+    choices?: string[];
+  }[];
+}
+
+export interface RemoteTour {
+  id: string;
+  name: string;
+  tour_type?: string;
+  start_date?: string | null;
+  end_date?: string | null;
+  steps: { id: string; type?: string }[];
+}
+
+export interface RemoteEarlyAccessFeature {
+  name: string;
+  flagKey: string | null;
+  stage: string;
+}
+
+/** Things that exist in the PostHog project and that some data must refer to. */
+export interface RemoteConfig {
+  surveys: RemoteSurvey[];
+  tours: RemoteTour[];
+  earlyAccessFeatures: RemoteEarlyAccessFeature[];
+}
+
+export interface ScenarioContext {
+  now: number;
+  timingMode: TimingMode;
+  users: SimUser[];
+  options: Record<string, OptionValue>;
+  remote: RemoteConfig;
+  /** Origin the simulated web traffic claims to come from. No trailing slash. */
+  siteUrl: string;
+  /** Properties stamped on every event, such as the tour that sent it. */
+  tags: Record<string, unknown>;
+}
+
+export interface OtlpPayload {
+  /** `resourceLogs` array of an OTLP/JSON export. */
+  logs: unknown[];
+  /** `resourceSpans` array of an OTLP/JSON export. */
+  spans: unknown[];
+  /** `resourceMetrics` array of an OTLP/JSON export. */
+  metrics: unknown[];
+  counts: { logs: number; spans: number; metrics: number };
+}
+
+export interface ScenarioOutput {
+  events: CaptureEvent[];
+  otlp?: OtlpPayload;
+  /** Set when the project lacks something this scenario needs. */
+  skipped?: string;
+}
+
+export interface Scenario {
+  id: string;
+  label: string;
+  emoji: string;
+  /** One sentence on what the tour shows. */
+  description: string;
+  /** What arrives in PostHog, one line per kind of data. */
+  sends: string[];
+  /** PostHog app paths, relative to the app host, where the data shows up. */
+  destinations: { label: string; path: string }[];
+  options: ScenarioOption[];
+  defaultUsers: number;
+  maxUsers: number;
+  /** How the daily cron runs it. Options left out keep their defaults. */
+  daily: { users: number; options?: Record<string, OptionValue> };
+  needsFlags?: boolean;
+  needsRemote?: keyof RemoteConfig;
+  build: (ctx: ScenarioContext) => ScenarioOutput;
+}

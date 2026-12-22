@@ -19,7 +19,7 @@ export default function Navbar() {
           <span>PostHog Pasture</span>
         </Link>
         {isAuthenticated && (
-          <div className="flex items-center gap-4 text-sm">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm [&>a]:whitespace-nowrap">
             <Link href="/dashboard" className="text-muted hover:text-primary transition-colors">
               📊 Dashboard
             </Link>
@@ -37,6 +37,9 @@ export default function Navbar() {
             </Link>
             <Link href="/experiments" className="text-muted hover:text-warning transition-colors">
               🧪 Experiments
+            </Link>
+            <Link href="/tours" className="text-muted hover:text-cyan transition-colors">
+              🎒 Tours
             </Link>
             <Link href="/journeys" className="text-muted hover:text-brown-hover transition-colors">
               🛤️ Journeys

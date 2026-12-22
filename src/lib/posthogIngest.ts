@@ -155,6 +155,26 @@ export async function sendEventBatch(
   }
 }
 
+/**
+ * Send logs, traces or metrics as OTLP/JSON. These skip `/batch/` because
+ * PostHog stores them apart from events.
+ */
+export async function sendOtlp(
+  signal: "logs" | "traces" | "metrics",
+  body: Record<string, unknown>,
+  target: PosthogTarget
+): Promise<void> {
+  const res = await fetch(`${normalizeHost(target.apiHost)}/i/v1/${signal}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${target.apiKey}` },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`PostHog returned HTTP ${res.status} for ${signal}${text ? `: ${text.slice(0, 200)}` : ""}`);
+  }
+}
+
 /** Drop a trailing slash so `${host}/batch/` never becomes `//batch/`. */
 function normalizeHost(apiHost: string): string {
   return apiHost.replace(/\/+$/, "");

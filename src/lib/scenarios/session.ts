@@ -1,0 +1,117 @@
+import { hashUnit, pickWeighted, uuidv7 } from "../random";
+import { planSessionTimestamps } from "../timing";
+import type { CaptureEvent, ScenarioContext, SimUser } from "./types";
+
+type Props = Record<string, unknown>;
+
+const PLACES = [
+  { code: "US", country: "United States", city: "Chicago", region: "Illinois", continent: "NA", lat: 41.88, lon: -87.63, tz: "America/Chicago", lang: "en-US" },
+  { code: "US", country: "United States", city: "Seattle", region: "Washington", continent: "NA", lat: 47.61, lon: -122.33, tz: "America/Los_Angeles", lang: "en-US" },
+  { code: "GB", country: "United Kingdom", city: "Manchester", region: "England", continent: "EU", lat: 53.48, lon: -2.24, tz: "Europe/London", lang: "en-GB" },
+  { code: "DE", country: "Germany", city: "Berlin", region: "Berlin", continent: "EU", lat: 52.52, lon: 13.4, tz: "Europe/Berlin", lang: "de-DE" },
+  { code: "FR", country: "France", city: "Lyon", region: "Auvergne-Rhône-Alpes", continent: "EU", lat: 45.76, lon: 4.84, tz: "Europe/Paris", lang: "fr-FR" },
+  { code: "JP", country: "Japan", city: "Osaka", region: "Osaka", continent: "AS", lat: 34.69, lon: 135.5, tz: "Asia/Tokyo", lang: "ja-JP" },
+  { code: "AU", country: "Australia", city: "Melbourne", region: "Victoria", continent: "OC", lat: -37.81, lon: 144.96, tz: "Australia/Melbourne", lang: "en-AU" },
+  { code: "CA", country: "Canada", city: "Toronto", region: "Ontario", continent: "NA", lat: 43.65, lon: -79.38, tz: "America/Toronto", lang: "en-CA" },
+  { code: "BR", country: "Brazil", city: "São Paulo", region: "São Paulo", continent: "SA", lat: -23.55, lon: -46.63, tz: "America/Sao_Paulo", lang: "pt-BR" },
+  { code: "IN", country: "India", city: "Bengaluru", region: "Karnataka", continent: "AS", lat: 12.97, lon: 77.59, tz: "Asia/Kolkata", lang: "en-IN" },
+  { code: "ZA", country: "South Africa", city: "Cape Town", region: "Western Cape", continent: "AF", lat: -33.92, lon: 18.42, tz: "Africa/Johannesburg", lang: "en-ZA" },
+] as const;
+
+const DEVICES: readonly (readonly [Props, number])[] = [
+  [{ $browser: "Chrome", $browser_version: 143, $os: "Mac OS X", $os_version: "15.6", $device_type: "Desktop", $viewport_width: 1440, $viewport_height: 820, $screen_width: 1440, $screen_height: 900 }, 30],
+  [{ $browser: "Chrome", $browser_version: 143, $os: "Windows", $os_version: "11", $device_type: "Desktop", $viewport_width: 1920, $viewport_height: 970, $screen_width: 1920, $screen_height: 1080 }, 24],
+  [{ $browser: "Firefox", $browser_version: 146, $os: "Linux", $device_type: "Desktop", $viewport_width: 1366, $viewport_height: 680, $screen_width: 1366, $screen_height: 768 }, 6],
+  [{ $browser: "Microsoft Edge", $browser_version: 143, $os: "Windows", $os_version: "11", $device_type: "Desktop", $viewport_width: 1536, $viewport_height: 740, $screen_width: 1536, $screen_height: 864 }, 8],
+  [{ $browser: "Mobile Safari", $browser_version: 26, $os: "iOS", $os_version: "26.1", $device: "iPhone", $device_type: "Mobile", $viewport_width: 393, $viewport_height: 660, $screen_width: 393, $screen_height: 852 }, 20],
+  [{ $browser: "Chrome", $browser_version: 143, $os: "Android", $os_version: "16", $device: "Pixel 10", $device_type: "Mobile", $viewport_width: 412, $viewport_height: 760, $screen_width: 412, $screen_height: 915 }, 9],
+  [{ $browser: "Safari", $browser_version: 26, $os: "iOS", $os_version: "26.1", $device: "iPad", $device_type: "Tablet", $viewport_width: 820, $viewport_height: 1060, $screen_width: 820, $screen_height: 1180 }, 3],
+];
+
+/** Same place on every visit for one person. */
+export function placeFor(distinctId: string): Props {
+  const place = PLACES[Math.floor(hashUnit(`place:${distinctId}`) * PLACES.length)];
+  return {
+    // Without this, PostHog replaces the location with the sending server's.
+    $geoip_disable: true,
+    $geoip_country_code: place.code,
+    $geoip_country_name: place.country,
+    $geoip_city_name: place.city,
+    $geoip_subdivision_1_name: place.region,
+    $geoip_continent_code: place.continent,
+    $geoip_latitude: place.lat,
+    $geoip_longitude: place.lon,
+    $geoip_time_zone: place.tz,
+    $timezone: place.tz,
+    $browser_language: place.lang,
+  };
+}
+
+export function randomDevice(): Props {
+  return { ...pickWeighted(DEVICES) };
+}
+
+interface SessionOptions {
+  /** Added to every event in the session. */
+  common?: Props;
+  /** Leave out `$identify` and the person profile. */
+  anonymous?: boolean;
+  /** Send as this ID instead of the user's own. */
+  distinctId?: string;
+  /** Reference time. Defaults to the run's own. */
+  now?: number;
+  index: number;
+}
+
+/**
+ * Collects one user's events, then stamps them all at once.
+ *
+ * The timestamps need the event count, and the session ID needs the first
+ * timestamp, so neither can be decided while events are still being added.
+ */
+export class Session {
+  private drafts: { event: string; props: Props }[] = [];
+  private readonly common: Props;
+  private readonly distinctId: string;
+
+  constructor(
+    private readonly ctx: ScenarioContext,
+    private readonly user: SimUser,
+    private readonly options: SessionOptions
+  ) {
+    this.distinctId = options.distinctId ?? user.distinctId;
+    this.common = { ...placeFor(user.distinctId), ...options.common, ...ctx.tags };
+    if (!options.anonymous) {
+      this.add("$identify", { $set: { ...user.personProps, pasture_tour: true } });
+    }
+  }
+
+  add(event: string, props: Props = {}): this {
+    this.drafts.push({ event, props });
+    return this;
+  }
+
+  build(): CaptureEvent[] {
+    const { ctx, options } = this;
+    const stamps = planSessionTimestamps(options.now ?? ctx.now, ctx.timingMode, options.index, this.drafts.length);
+    if (stamps.length === 0) return [];
+    const sessionId = uuidv7(Date.parse(stamps[0]));
+    return this.drafts.map(({ event, props }, i) => ({
+      event,
+      distinct_id: this.distinctId,
+      timestamp: stamps[i],
+      properties: { $session_id: sessionId, $window_id: sessionId, ...this.common, ...props },
+    }));
+  }
+}
+
+/** Properties posthog-js puts on every event sent from a page. */
+export function webProps(siteUrl: string, path: string, title: string): Props {
+  return {
+    $lib: "web",
+    $current_url: `${siteUrl}${path}`,
+    $host: new URL(siteUrl).host,
+    $pathname: path.split("?")[0],
+    title,
+  };
+}
