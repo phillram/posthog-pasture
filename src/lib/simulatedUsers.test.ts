@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPersonProps, buildProtocolMarkerEvent, generateUsername } from "./simulatedUsers";
+import { buildPersonProps, buildProtocolMarkerEvent, generateUsername, newSessionId } from "./simulatedUsers";
 
 describe("generateUsername", () => {
   it("pads the index to three digits and offsets it by one", () => {
@@ -61,5 +61,15 @@ describe("buildProtocolMarkerEvent", () => {
       $session_id: "sess-1",
       pasture_journey_flow: "shopper",
     });
+  });
+});
+
+describe("newSessionId", () => {
+  it("is a UUIDv7 stamped with the session's start, or PostHog builds no session from it", () => {
+    const startedAt = "2026-01-01T00:00:00.000Z";
+    const id = newSessionId(startedAt);
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(parseInt(id.replaceAll("-", "").slice(0, 12), 16)).toBe(Date.parse(startedAt));
+    expect(newSessionId(startedAt)).not.toBe(id);
   });
 });

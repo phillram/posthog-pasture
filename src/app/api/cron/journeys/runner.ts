@@ -79,7 +79,7 @@ export async function runJourneyCron({ apiKey, apiHost, config }: RunOptions): P
       pasture_journey_flow: flow.id,
       pasture_journey_user_index: i,
       pasture_cron: true,
-      $session_id: newSessionId(),
+      $session_id: newSessionId(stamps[0]),
       ...flagAttributionProps(Object.fromEntries(exposedFlags)),
     };
 

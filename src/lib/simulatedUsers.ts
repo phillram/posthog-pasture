@@ -4,6 +4,8 @@
 // regardless of which page generated them — same username scheme, same
 // profile shape, same country pool.
 
+import { uuidv7 } from "./random";
+
 // ── Username generation ──────────────────────────────────────────────────────
 
 const ADJECTIVES = [
@@ -315,12 +317,15 @@ export function simulatedPersonsUrl(apiHost: string, protocol: PastureProtocol):
 // ── Session grouping ─────────────────────────────────────────────────────────
 
 /**
- * A UUID for `$session_id`. Without it PostHog treats every batched event as
- * its own session, so session duration, paths, and "events per session" all
- * read wrong for simulated users. Give one ID to every event of one user's run.
+ * An ID for `$session_id`. Give one to every event of one user's run.
+ *
+ * PostHog builds its sessions table only from UUIDv7 IDs, and reads the
+ * session's start time out of the ID. A random v4 UUID is stored on the event
+ * but never becomes a session. `startedAt` has to be the first event's own
+ * timestamp, because simulated events are backdated.
  */
-export function newSessionId(): string {
-  return crypto.randomUUID();
+export function newSessionId(startedAt: string): string {
+  return uuidv7(Date.parse(startedAt));
 }
 
 // ── Feature flag properties ──────────────────────────────────────────────────
