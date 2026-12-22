@@ -1,3 +1,4 @@
+import { aiObservability, mcpAnalytics } from "./ai";
 import { errors } from "./errors";
 import { mobile } from "./mobile";
 import { accounts, earlyAccess, experiments, productTours, retention, surveys } from "./product";
@@ -18,6 +19,8 @@ export const SCENARIOS: Scenario[] = [
   productTours,
   errors,
   telemetry,
+  aiObservability,
+  mcpAnalytics,
   csp,
 ];
 

@@ -148,6 +148,8 @@ Guided wizards that each fill one part of PostHog with realistic data. Pick a to
 | Product tours | Step-by-step progress through each live product tour |
 | Error tracking | Browser, Node and Python exceptions with stack traces |
 | Logs, traces and metrics | OpenTelemetry data from three backend services |
+| AI observability | Traces, generations, embeddings, feedback and evaluations |
+| MCP analytics | Tool calls, missing capabilities and agent feedback |
 | CSP violations | Content security policy reports |
 
 Survey, product tour, early access and experiment data has to belong to something that exists in your project. If nothing is live, the tour says so and sends nothing.
