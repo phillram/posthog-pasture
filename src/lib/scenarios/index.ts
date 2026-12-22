@@ -1,8 +1,9 @@
 import { aiObservability, mcpAnalytics } from "./ai";
 import { errors } from "./errors";
+import { experiments } from "./experiments";
 import { journeys } from "./journeys";
 import { mobile } from "./mobile";
-import { accounts, earlyAccess, experiments, productTours, retention, surveys } from "./product";
+import { accounts, earlyAccess, productTours, retention, surveys } from "./product";
 import { telemetry } from "./telemetry";
 import type { OptionValue, Scenario } from "./types";
 import { csp, identity, webAnalytics } from "./web";

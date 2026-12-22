@@ -27,7 +27,7 @@ function NumberField(props: { id: string; value: number; min: number; max: numbe
   const { id, value, min, max, unit, presets, onChange } = props;
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      <input id={id} type="number" min={min} max={max} value={value} onChange={(e) => onChange(Math.max(min, Math.min(max, parseInt(e.target.value, 10) || min)))} className="w-24 px-3 py-2 bg-input-bg border border-cyan/30 rounded-lg text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-cyan" />
+      <input id={id} type="number" min={min} max={max} value={value} onChange={(e) => { const n = parseInt(e.target.value, 10); onChange(Math.max(min, Math.min(max, Number.isNaN(n) ? min : n))); }} className="w-24 px-3 py-2 bg-input-bg border border-cyan/30 rounded-lg text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-cyan" />
       {unit && <span className="text-muted text-sm mr-2">{unit}</span>}
       {presets.map((n) => (
         <button key={n} type="button" onClick={() => onChange(n)} className={chip(value === n)}>{n}</button>
@@ -277,7 +277,7 @@ function TourWizard({ scenario }: { scenario: Scenario }) {
 
       {result && (
         <>
-          <Results scenario={scenario} result={result} appHost={appHost} personsUrl={simulatedPersonsUrl(config.apiHost, "pasture_tour")} />
+          <Results scenario={scenario} result={result} appHost={appHost} personsUrl={simulatedPersonsUrl(config.apiHost)} />
           <button onClick={() => { setResult(null); setStep(1); }} className={SECONDARY}>Change settings and run again</button>
         </>
       )}
