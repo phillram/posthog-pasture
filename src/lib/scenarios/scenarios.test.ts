@@ -108,3 +108,13 @@ describe("identity", () => {
     expect(events.slice(at).every((e) => e.distinct_id === "account")).toBe(true);
   });
 });
+
+describe("telemetry", () => {
+  it("stays inside the 24 hours PostHog accepts, whatever timing was picked", () => {
+    const { otlp } = build("telemetry", { timingMode: "30d" });
+    const times = [...JSON.stringify(otlp).matchAll(/"(?:start)?[tT]imeUnixNano":"(\d+)000000"/g)].map((m) => Number(m[1]));
+    expect(times.length).toBeGreaterThan(0);
+    expect(Math.min(...times)).toBeGreaterThan(NOW - 86_400_000);
+    expect(Math.max(...times)).toBeLessThanOrEqual(NOW);
+  });
+});
