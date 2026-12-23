@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { usePosthog } from "@/contexts/PosthogContext";
 import ToastStack from "@/components/ToastStack";
+import Toggle from "@/components/Toggle";
 import { useToast } from "@/hooks/useToast";
 import NotConnectedNotice from "@/components/NotConnectedNotice";
 import HedgehogGif from "@/components/HedgehogGif";
@@ -314,17 +315,7 @@ export default function ConsolePage() {
             Errors are captured as exceptions.
           </p>
           <div className="flex items-start gap-3 px-3 py-2.5 mb-3 bg-input-bg border border-border rounded-lg">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={sendJsResult}
-              onClick={() => setSendJsResult((v) => !v)}
-              className={`relative mt-0.5 shrink-0 w-10 h-5 rounded-full transition-colors ${sendJsResult ? "bg-warning" : "bg-muted/30"}`}
-            >
-              <span
-                className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${sendJsResult ? "translate-x-5" : "translate-x-0"}`}
-              />
-            </button>
+            <Toggle checked={sendJsResult} onChange={setSendJsResult} label="Also send the result to PostHog" onColor="bg-warning" className="mt-0.5" />
             <div>
               <p className="text-sm font-medium text-foreground">Also send the result to PostHog</p>
               <p className="text-xs text-muted mt-0.5">
