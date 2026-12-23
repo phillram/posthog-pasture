@@ -7,8 +7,8 @@ export default function ReplayToursPage() {
   return (
     <main className="max-w-4xl mx-auto p-6 space-y-6">
       <div>
-        <Link href="/tours" className="text-cyan text-sm">← All tours</Link>
-        <h1 className="text-2xl font-bold text-foreground mt-2">Session replay</h1>
+        <Link href="/tours" className="text-cyan text-sm">← Tours</Link>
+        <h1 className="text-2xl font-bold text-foreground mt-2">🎬 Session replay</h1>
         <p className="text-muted text-sm max-w-xl">
           Pick a visitor and watch them use the demo shop. PostHog records it as a real session, with clicks, console logs, network requests and errors.
           Each visit takes under a minute and starts as a new person, so PostHog stops linking this browser to who you were before.

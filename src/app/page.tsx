@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { usePosthog } from "@/contexts/PosthogContext";
 import { HedgehogBanner } from "@/components/HedgehogGif";
+import { posthogAppUrl } from "@/lib/posthogApp";
 import ApiHostField, { US_CLOUD_HOST } from "@/components/ApiHostField";
 
 export default function SetupPage() {
@@ -23,9 +24,7 @@ export default function SetupPage() {
     }
   }, [isInitialized, config]);
 
-  const settingsUrl = apiHost.includes("eu.")
-    ? "https://eu.posthog.com/settings/project-details"
-    : "https://us.posthog.com/settings/project-details";
+  const settingsUrl = `${posthogAppUrl(apiHost)}/settings/project-details`;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -4,8 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { usePosthog } from "@/contexts/PosthogContext";
+import { describeSendError, useTourRunner } from "@/hooks/useTourRunner";
+import { posthogAppUrl } from "@/lib/posthogApp";
 import { defaultOptions, findScenario } from "@/lib/scenarios";
-import { BatchSendError, runScenario, type ScenarioResult } from "@/lib/scenarios/run";
+import type { ScenarioResult } from "@/lib/scenarios/run";
 import type { OptionValue, ResultTable, Scenario, ScenarioOption } from "@/lib/scenarios/types";
 import { simulatedPersonsUrl } from "@/lib/simulatedUsers";
 import { TIMING_MODES, type TimingMode } from "@/lib/timing";
@@ -163,7 +165,8 @@ function Results({ scenario, result, appHost, personsUrl }: { scenario: Scenario
 }
 
 function TourWizard({ scenario }: { scenario: Scenario }) {
-  const { config, isInitialized, captureEvent, addLog } = usePosthog();
+  const { config, isInitialized } = usePosthog();
+  const runTour = useTourRunner();
   const [step, setStep] = useState(0);
   const [options, setOptions] = useState(() => defaultOptions(scenario));
   const [userCount, setUserCount] = useState(scenario.defaultUsers);
@@ -172,25 +175,14 @@ function TourWizard({ scenario }: { scenario: Scenario }) {
   const [result, setResult] = useState<ScenarioResult | null>(null);
   const [error, setError] = useState("");
 
-  const appHost = config.apiHost.includes("eu.") ? "https://eu.posthog.com" : "https://us.posthog.com";
-
   const send = async () => {
     setError("");
     setResult(null);
     setProgress({ percent: 0, label: "Starting" });
-    captureEvent("pasture_tour_started", { tour: scenario.id, user_count: userCount, timing_mode: timingMode });
     try {
-      const sent = await runScenario(scenario, {
-        target: config, userCount, timingMode, options, siteUrl: window.location.origin, source: "tour",
-        onProgress: (percent, label) => setProgress({ percent, label }),
-      });
-      setResult(sent);
-      captureEvent("pasture_tour_completed", { tour: scenario.id, events_sent: sent.totalEvents, skipped: Boolean(sent.skipped) });
-      // One local entry, so the Event Log shows the run without a line per simulated event.
-      addLog({ type: "tour", name: `${scenario.label} tour summary`, properties: { total_events: sent.totalEvents, events_by_name: sent.eventCounts, telemetry: sent.telemetry, skipped: sent.skipped } });
+      setResult(await runTour(scenario, { userCount, timingMode, options }, (percent, label) => setProgress({ percent, label })));
     } catch (err) {
-      const partial = err instanceof BatchSendError && err.sentEvents > 0 ? ` ${err.sentEvents} of ${err.totalEvents} events arrived first.` : "";
-      setError(`${(err as Error).message}.${partial}`);
+      setError(describeSendError(err));
     } finally {
       setProgress(null);
     }
@@ -199,7 +191,7 @@ function TourWizard({ scenario }: { scenario: Scenario }) {
   return (
     <main className="max-w-3xl mx-auto p-6 space-y-6">
       <div>
-        <Link href="/tours" className="text-cyan text-sm">← All tours</Link>
+        <Link href="/tours" className="text-cyan text-sm">← Tours</Link>
         <h1 className="text-2xl font-bold text-foreground mt-2">{scenario.emoji} {scenario.label}</h1>
         <p className="text-muted text-sm">{scenario.description}</p>
       </div>
@@ -275,7 +267,7 @@ function TourWizard({ scenario }: { scenario: Scenario }) {
 
       {result && (
         <>
-          <Results scenario={scenario} result={result} appHost={appHost} personsUrl={simulatedPersonsUrl(config.apiHost)} />
+          <Results scenario={scenario} result={result} appHost={posthogAppUrl(config.apiHost)} personsUrl={simulatedPersonsUrl(config.apiHost)} />
           <button onClick={() => { setResult(null); setStep(1); }} className={SECONDARY}>Change settings and run again</button>
         </>
       )}
