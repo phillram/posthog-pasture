@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/useToast";
 
 import NotConnectedNotice from "@/components/NotConnectedNotice";
 import HedgehogGif from "@/components/HedgehogGif";
+import QuickEvents from "@/components/QuickEvents";
 
 interface EventTypeInfo {
   category: string;
@@ -342,7 +343,7 @@ export default function EventsPage() {
           <div>
             <h1 className="text-2xl font-bold text-foreground">Events</h1>
             <p className="text-muted text-sm mt-1">
-              Fire custom events, register super properties, and browse the complete PostHog event reference.
+              Send ready-made or custom events, register super properties, and browse the complete PostHog event reference.
             </p>
           </div>
           <HedgehogGif index={5} size="sm" />
@@ -356,6 +357,7 @@ export default function EventsPage() {
             <div className="w-1 h-6 bg-primary rounded-full" />
             <h2 className="text-lg font-semibold text-foreground">Event Tracking</h2>
           </div>
+          <QuickEvents showToast={showToast} />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Custom Event */}
             <div className="bg-card border border-border rounded-xl p-6">
