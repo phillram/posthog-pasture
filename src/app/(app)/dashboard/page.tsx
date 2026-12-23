@@ -1,630 +1,96 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import HedgehogGif from "@/components/HedgehogGif";
+import NotConnectedNotice from "@/components/NotConnectedNotice";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePosthog } from "@/contexts/PosthogContext";
-import ToastStack from "@/components/ToastStack";
-import { useToast } from "@/hooks/useToast";
-import { randomPurchaseProps } from "@/lib/purchase";
+import { posthogAppUrl } from "@/lib/posthogApp";
+import { SCENARIOS } from "@/lib/scenarios";
+import { TRY_PAGES } from "@/lib/tryPages";
 
-import NotConnectedNotice from "@/components/NotConnectedNotice";
-import HedgehogGif from "@/components/HedgehogGif";
+const RECENT_ENTRIES = 5;
 
-// Upper bound on the sandbox result that goes into an event property.
-const MAX_CAPTURED_RESULT_CHARS = 500;
-
-export default function DashboardPage() {
+export default function HomePage() {
   const { user } = useAuth();
-  const {
-    isInitialized,
-    captureEvent,
-    captureException,
-    capturePageview,
-    startSessionRecording,
-    stopSessionRecording,
-    getSessionReplayUrl,
-    flagsReady,
-    flagsFailed,
-    addLog,
-  } = usePosthog();
-
-  // JS Utilities form
-  const [jsCode, setJsCode] = useState("document.title");
-  const [jsResult, setJsResult] = useState("");
-  const [sendJsResult, setSendJsResult] = useState(false);
-
-  // PostHog Console
-  const [phCommand, setPhCommand] = useState("posthog.capture('test_event', { source: 'console' })");
-  const [phHistory, setPhHistory] = useState<{ command: string; result: string; isError: boolean }[]>([]);
-
-  // Toast notifications
-  const { toasts, showToast } = useToast();
-
-  if (isInitialized && !flagsReady) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center space-y-3">
-          <div className="text-5xl animate-pulse">🦔</div>
-          <p className="text-muted text-sm">Loading feature flags...</p>
-        </div>
-      </div>
-    );
-  }
-
-  const handleRunJs = () => {
-    if (!jsCode.trim()) return;
-    try {
-      const result = new Function(`return (${jsCode})`)();
-      const output = typeof result === "object" ? JSON.stringify(result, null, 2) : String(result);
-      setJsResult(output);
-      // The result can hold anything the expression reaches, including cookies
-      // and localStorage. Send it to PostHog only when the person asks for it,
-      // and cap the length so one expression cannot write a huge property.
-      captureEvent("pasture_js_executed", {
-        code: jsCode,
-        success: true,
-        ...(sendJsResult ? { result: output.slice(0, MAX_CAPTURED_RESULT_CHARS) } : {}),
-      });
-      showToast("Code executed");
-    } catch (e) {
-      const errMsg = (e as Error).message;
-      setJsResult(`Error: ${errMsg}`);
-      captureException({
-        message: errMsg,
-        type: (e as Error).name,
-        source: "JS Sandbox",
-      });
-      showToast(`JS Error: ${errMsg}`, "error");
-    }
-  };
-
-  const handlePhCommand = async () => {
-    if (!phCommand.trim()) return;
-    try {
-      const posthogMod = await import("posthog-js");
-      const posthogRef = posthogMod.default;
-      const fn = new Function("posthog", `return ${phCommand}`);
-      const result = fn(posthogRef);
-      const output =
-        result === undefined
-          ? "undefined"
-          : typeof result === "object"
-            ? JSON.stringify(result, null, 2)
-            : String(result);
-      setPhHistory((prev) => [{ command: phCommand, result: output, isError: false }, ...prev.slice(0, 49)]);
-      addLog({ type: "event", name: "Console Command", properties: { command: phCommand, result: output } });
-      showToast("Command executed");
-    } catch (e) {
-      setPhHistory((prev) => [
-        { command: phCommand, result: (e as Error).message, isError: true },
-        ...prev.slice(0, 49),
-      ]);
-      addLog({
-        type: "error",
-        name: "Console Command Error",
-        properties: { command: phCommand, error: (e as Error).message },
-      });
-      showToast(`Error: ${(e as Error).message}`, "error");
-    }
-  };
-
-  type QuickEvent = { name: string; event: string; props: Record<string, unknown>; color: string };
-  type QuickEventGroup = { label: string; events: QuickEvent[] };
-
-  const quickEventGroups: QuickEventGroup[] = [
-    {
-      label: "Event Tracking",
-      events: [
-        {
-          name: "Button Clicked",
-          event: "pasture_button_clicked",
-          props: { button_name: "cta", page: "dashboard" },
-          color: "bg-primary hover:bg-primary-hover",
-        },
-        {
-          name: "Page Viewed",
-          event: "$pageview",
-          props: { $current_url: typeof window !== "undefined" ? window.location.href : "/dashboard" },
-          color: "bg-success/80 hover:bg-success",
-        },
-        {
-          name: "Feature Used",
-          event: "pasture_feature_used",
-          props: { feature: "analytics", duration_ms: 1234 },
-          color: "bg-accent hover:bg-accent-hover",
-        },
-        {
-          name: "Item Purchased",
-          event: "pasture_purchase",
-          // Props are regenerated per click in handleQuickEvent — see randomPurchaseProps().
-          props: { item: "hedgehog_<random>", price: "<random 0.01–1000.00>", currency: "USD" },
-          color: "bg-warning/80 hover:bg-warning",
-        },
-        {
-          name: "Form Submitted",
-          event: "pasture_form_submitted",
-          props: { form_name: "contact", fields_count: 5 },
-          color: "bg-primary/70 hover:bg-primary/90",
-        },
-        {
-          name: "Sign Up Started",
-          event: "pasture_signup_started",
-          props: { source: "landing_page", variant: "A" },
-          color: "bg-accent hover:bg-accent-hover",
-        },
-        {
-          name: "Search Performed",
-          event: "pasture_search",
-          props: { query: "hedgehog care", results_count: 42 },
-          color: "bg-pink hover:bg-pink-hover",
-        },
-        {
-          name: "Capture Pageview",
-          event: "__capture_pageview",
-          props: {},
-          color: "bg-success/60 hover:bg-success/80",
-        },
-      ],
-    },
-    {
-      label: "Error Tracking",
-      events: [
-        {
-          name: "Error Occurred",
-          event: "$exception",
-          props: { __use_capture_exception: true, message: "Something went wrong", type: "RuntimeError" },
-          color: "bg-error/80 hover:bg-error",
-        },
-      ],
-    },
-    {
-      label: "Session Replay",
-      events: [
-        { name: "Start Recording", event: "__start_recording", props: {}, color: "bg-success/60 hover:bg-success/80" },
-        { name: "Stop Recording", event: "__stop_recording", props: {}, color: "bg-success/20 hover:bg-success/40" },
-        { name: "Watch This Session", event: "__replay_url", props: {}, color: "bg-success/20 hover:bg-success/40" },
-      ],
-    },
-  ];
-
-  const getQuickEventTooltip = (qe: QuickEvent) => {
-    if (qe.event === "__capture_pageview")
-      return "Captures a $pageview event for the current URL via posthog.capture('$pageview')";
-    if (qe.event === "__start_recording") return "Starts session recording via posthog.startSessionRecording()";
-    if (qe.event === "__stop_recording") return "Stops session recording via posthog.stopSessionRecording()";
-    if (qe.event === "__replay_url")
-      return "Opens the current session in PostHog's replay player via posthog.get_session_replay_url()";
-    const { __use_capture_exception, ...displayProps } = qe.props;
-    void __use_capture_exception;
-    return `Event: ${qe.event}\n${JSON.stringify(displayProps, null, 2)}`;
-  };
-
-  const handleQuickEvent = (qe: QuickEvent) => {
-    if (qe.event === "__capture_pageview") {
-      capturePageview();
-      showToast("Pageview captured");
-    } else if (qe.event === "__start_recording") {
-      startSessionRecording();
-      showToast("Session recording started");
-    } else if (qe.event === "__stop_recording") {
-      stopSessionRecording();
-      showToast("Session recording stopped", "info");
-    } else if (qe.event === "__replay_url") {
-      // Empty until a recording has actually started.
-      const url = getSessionReplayUrl();
-      if (!url) {
-        showToast("No recording yet. Start one first.", "error");
-        return;
-      }
-      window.open(url, "_blank", "noopener,noreferrer");
-    } else if ("__use_capture_exception" in qe.props) {
-      captureException({ message: qe.props.message as string, type: qe.props.type as string, source: "Quick Events" });
-      showToast(`"${qe.name}" sent`);
-    } else if (qe.event === "pasture_purchase") {
-      // Regenerate a fresh randomized payload on every click.
-      const purchase = randomPurchaseProps();
-      captureEvent(qe.event, purchase);
-      showToast(`Purchased "${purchase.item}" for $${purchase.price_display}`);
-    } else {
-      captureEvent(qe.event, qe.props);
-      showToast(`"${qe.name}" sent`);
-    }
-  };
+  const { config, isInitialized, isOptedOut, flagsFailed, eventLog } = usePosthog();
 
   return (
-    <>
-      <main className="max-w-7xl mx-auto p-6 space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
-            <p className="text-muted text-sm">Welcome, {user?.name || "Guest"}! Fire some PostHog events.</p>
-          </div>
-          <HedgehogGif index={0} size="sm" />
-        </div>
-
-        <NotConnectedNotice />
-
-        {flagsFailed && (
-          <div className="bg-error/10 border border-error/30 rounded-lg p-4 text-error text-sm">
-            PostHog never answered the flag request, so flag values are unavailable. Event capture still works. An ad
-            blocker or a privacy extension is the usual cause.
-          </div>
-        )}
-
-        {/* Quick Events */}
-        <section className="bg-card border border-border rounded-xl p-6">
-          <h2 className="text-lg font-semibold text-foreground mb-4">Quick Events</h2>
-          <p className="text-muted text-sm mb-4">
-            Click any button to fire that event to PostHog immediately. Hover for payload details.
-          </p>
-          <div className="space-y-4">
-            {quickEventGroups.map((group, gi) => (
-              <div key={group.label}>
-                {gi > 0 && <hr className="border-border mb-4" />}
-                <p className="text-xs font-semibold text-muted mb-2">{group.label}</p>
-                <div className="flex flex-wrap gap-3">
-                  {group.events.map((qe) => (
-                    <button
-                      key={qe.event + qe.name}
-                      onClick={() => handleQuickEvent(qe)}
-                      title={getQuickEventTooltip(qe)}
-                      className={`${qe.color} text-white text-sm font-medium py-3 px-4 rounded-lg transition-colors`}
-                    >
-                      {qe.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ── Sandboxes ── */}
-        <section>
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-1 h-6 bg-cyan rounded-full" />
-            <h2 className="text-lg font-semibold text-foreground">Sandboxes</h2>
-          </div>
-
-          {/* JS Sandbox */}
-          <div className="bg-card border border-cyan/30 rounded-xl p-6 mb-6">
-            <h3 className="text-base font-semibold text-foreground mb-3">JavaScript Sandbox</h3>
-            <p className="text-muted text-xs mb-3">
-              Run JavaScript expressions. Each run sends a{" "}
-              <code className="bg-input-bg px-1 rounded font-mono">pasture_js_executed</code> event with the code.
-              Errors are captured as exceptions.
+    <main className="max-w-5xl mx-auto p-6 space-y-8">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Welcome, {user?.name || "Guest"}</h1>
+          {isInitialized && (
+            <p className="text-muted text-sm mt-1">
+              Connected to <span className="font-mono">{config.apiKey.slice(0, 10)}…</span> at {config.apiHost.replace(/^https?:\/\//, "")}.{" "}
+              <a href={posthogAppUrl(config.apiHost)} target="_blank" rel="noopener noreferrer" className="text-cyan underline">Open PostHog</a>
+              {" · "}
+              <Link href="/config" className="text-cyan underline">Change project</Link>
             </p>
-            <div className="flex items-start gap-3 px-3 py-2.5 mb-3 bg-input-bg border border-border rounded-lg">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={sendJsResult}
-                onClick={() => setSendJsResult((v) => !v)}
-                className={`relative mt-0.5 shrink-0 w-10 h-5 rounded-full transition-colors ${sendJsResult ? "bg-warning" : "bg-muted/30"}`}
-              >
-                <span
-                  className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${sendJsResult ? "translate-x-5" : "translate-x-0"}`}
-                />
-              </button>
-              <div>
-                <p className="text-sm font-medium text-foreground">Also send the result to PostHog</p>
-                <p className="text-xs text-muted mt-0.5">
-                  Off by default. An expression can read cookies or localStorage, and the result becomes a permanent
-                  event property in your project. The first {MAX_CAPTURED_RESULT_CHARS} characters are sent.
-                </p>
-              </div>
-            </div>
-            <div className="space-y-3">
-              <textarea
-                value={jsCode}
-                onChange={(e) => setJsCode(e.target.value)}
-                rows={3}
-                placeholder="document.title"
-                className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-cyan text-sm font-mono"
-              />
-              <div className="flex gap-2">
-                <button
-                  onClick={handleRunJs}
-                  className="flex-1 py-2.5 bg-cyan hover:bg-cyan-hover text-white font-medium rounded-lg transition-colors text-sm"
-                >
-                  Run & Capture
-                </button>
-                <button
-                  onClick={() => {
-                    setJsCode("navigator.userAgent");
-                    setJsResult("");
-                    showToast("Snippet loaded", "info");
-                  }}
-                  className="py-2.5 px-3 bg-muted/20 hover:bg-muted/30 text-muted font-medium rounded-lg transition-colors text-xs"
-                  title="navigator.userAgent"
-                >
-                  UA
-                </button>
-                <button
-                  onClick={() => {
-                    setJsCode('window.screen.width + "x" + window.screen.height');
-                    setJsResult("");
-                    showToast("Snippet loaded", "info");
-                  }}
-                  className="py-2.5 px-3 bg-muted/20 hover:bg-muted/30 text-muted font-medium rounded-lg transition-colors text-xs"
-                  title="Screen size"
-                >
-                  Screen
-                </button>
-                <button
-                  onClick={() => {
-                    setJsCode('performance.now().toFixed(2) + "ms"');
-                    setJsResult("");
-                    showToast("Snippet loaded", "info");
-                  }}
-                  className="py-2.5 px-3 bg-muted/20 hover:bg-muted/30 text-muted font-medium rounded-lg transition-colors text-xs"
-                  title="Performance timing"
-                >
-                  Perf
-                </button>
-                <button
-                  onClick={() => {
-                    setJsCode('document.cookie || "(no cookies)"');
-                    setJsResult("");
-                    showToast("Snippet loaded", "info");
-                  }}
-                  className="py-2.5 px-3 bg-muted/20 hover:bg-muted/30 text-muted font-medium rounded-lg transition-colors text-xs"
-                  title="Cookies"
-                >
-                  Cookies
-                </button>
-              </div>
-              {jsResult && (
-                <pre className="px-4 py-3 bg-input-bg border border-border rounded-lg text-xs font-mono text-foreground/80 overflow-x-auto max-h-40 overflow-y-auto">
-                  {jsResult}
-                </pre>
-              )}
-              <div className="space-y-1">
-                <p className="text-xs text-muted font-semibold">Quick snippets:</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    {
-                      label: "Location",
-                      code: "JSON.stringify({href: location.href, host: location.host, path: location.pathname})",
-                    },
-                    { label: "localStorage keys", code: "Object.keys(localStorage)" },
-                    { label: "Online?", code: "navigator.onLine" },
-                    { label: "Language", code: "navigator.language" },
-                    { label: "Memory", code: "navigator.deviceMemory ? navigator.deviceMemory + 'GB' : 'N/A'" },
-                    { label: "Timezone", code: "Intl.DateTimeFormat().resolvedOptions().timeZone" },
-                    { label: "Color depth", code: "screen.colorDepth + '-bit'" },
-                    { label: "Touch?", code: "'ontouchstart' in window" },
-                  ].map((s) => (
-                    <button
-                      key={s.label}
-                      onClick={() => {
-                        setJsCode(s.code);
-                        setJsResult("");
-                        showToast(`"${s.label}" loaded`, "info");
-                      }}
-                      className="px-2 py-1 bg-cyan/10 hover:bg-cyan/20 text-cyan text-xs rounded transition-colors"
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
+          )}
+        </div>
+        <HedgehogGif index={0} size="sm" />
+      </div>
 
-          {/* PostHog Console */}
-          <div className="bg-card border border-cyan/30 rounded-xl p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-semibold text-foreground">PostHog Console</h3>
-                <p className="text-muted text-xs mt-1">
-                  Run posthog-js commands directly, just like in the browser console. Use{" "}
-                  <code className="bg-input-bg px-1.5 py-0.5 rounded text-cyan font-mono text-xs">posthog</code> as
-                  the reference.
-                </p>
-              </div>
-              <a
-                href="https://posthog.com/docs/libraries/js"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 py-1.5 px-4 bg-cyan/20 hover:bg-cyan/30 text-cyan font-medium rounded-lg transition-colors text-xs"
-              >
-                JS Docs &rarr;
-              </a>
-            </div>
+      <NotConnectedNotice />
 
-            <div className="space-y-3">
-              <div className="relative">
-                <textarea
-                  value={phCommand}
-                  onChange={(e) => setPhCommand(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                      e.preventDefault();
-                      handlePhCommand();
-                    }
-                  }}
-                  rows={3}
-                  placeholder="posthog.capture('my_event', { key: 'value' })"
-                  className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-cyan text-sm font-mono pr-28"
-                />
-                <kbd className="absolute bottom-2.5 right-2.5 pointer-events-none inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-background border border-border rounded text-xs text-muted font-sans select-none">
-                  <span>⌘</span>
-                  <span>↵</span>
-                </kbd>
-              </div>
-              <div className="flex gap-2 items-center">
-                <button
-                  onClick={handlePhCommand}
-                  className="py-2.5 px-4 bg-cyan hover:bg-cyan-hover text-white font-medium rounded-lg transition-colors text-sm"
-                >
-                  Execute
-                </button>
-                <button
-                  onClick={() => {
-                    setPhHistory([]);
-                    showToast("History cleared", "info");
-                  }}
-                  className="ml-auto py-2.5 px-4 bg-muted/20 hover:bg-muted/30 text-muted font-medium rounded-lg transition-colors text-sm"
-                >
-                  Clear History
-                </button>
-              </div>
-            </div>
+      {isOptedOut && (
+        <div className="bg-warning/10 border border-warning/30 rounded-lg p-4 text-warning text-sm">
+          You&apos;ve opted out, so this browser sends nothing to PostHog as you. Tours still send data.{" "}
+          <Link href="/config" className="underline font-medium">Opt back in</Link>
+        </div>
+      )}
 
-            {/* Quick Commands */}
-            <div className="space-y-2">
-              <p className="text-xs text-muted font-semibold">Quick Commands:</p>
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { label: "capture", code: "posthog.capture('test_event', { source: 'console' })" },
-                  { label: "identify", code: "posthog.identify('user_123', { email: 'user@example.com' })" },
-                  { label: "reset", code: "posthog.reset()" },
-                  { label: "getDistinctId", code: "posthog.get_distinct_id()" },
-                  { label: "getFeatureFlag", code: "posthog.getFeatureFlag('my-flag')" },
-                  { label: "isFeatureEnabled", code: "posthog.isFeatureEnabled('my-flag')" },
-                  { label: "reloadFlags", code: "posthog.reloadFeatureFlags()" },
-                  { label: "setPersonProps", code: "posthog.setPersonProperties({ plan: 'premium' })" },
-                  { label: "group", code: "posthog.group('company', 'company_id', { name: 'Acme' })" },
-                  { label: "register", code: "posthog.register({ app_version: '2.0' })" },
-                  { label: "unregister", code: "posthog.unregister('app_version')" },
-                  { label: "opt_out", code: "posthog.opt_out_capturing()" },
-                  { label: "opt_in", code: "posthog.opt_in_capturing()" },
-                  { label: "startRecording", code: "posthog.startSessionRecording()" },
-                  { label: "stopRecording", code: "posthog.stopSessionRecording()" },
-                  { label: "$pageview", code: "posthog.capture('$pageview')" },
-                  { label: "alias", code: "posthog.alias('new_id')" },
-                  { label: "getSessionId", code: "posthog.get_session_id()" },
-                ].map((cmd) => (
-                  <button
-                    key={cmd.label}
-                    onClick={() => {
-                      setPhCommand(cmd.code);
-                      showToast(`"${cmd.label}" loaded`, "info");
-                    }}
-                    className="px-2 py-1 bg-cyan/10 hover:bg-cyan/20 text-cyan text-xs rounded transition-colors font-mono"
-                  >
-                    {cmd.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+      {flagsFailed && (
+        <div className="bg-error/10 border border-error/30 rounded-lg p-4 text-error text-sm">
+          PostHog didn&apos;t answer the flag request, so flag values aren&apos;t available. An ad blocker or a privacy extension is the usual cause.
+        </div>
+      )}
 
-            {/* Command Reference */}
-            <details className="group">
-              <summary className="cursor-pointer text-xs font-semibold text-muted hover:text-foreground transition-colors">
-                Command Reference &amp; Documentation
-              </summary>
-              <div className="mt-3 space-y-3 text-xs text-muted">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className="bg-input-bg rounded-lg p-3 space-y-1.5">
-                    <p className="font-semibold text-foreground">Event Capture</p>
-                    <code className="block text-cyan/80">posthog.capture(event, properties?)</code>
-                    <code className="block text-cyan/80">posthog.capture(&apos;$pageview&apos;)</code>
-                    <code className="block text-cyan/80">posthog.capture(&apos;$pageleave&apos;)</code>
-                    <code className="block text-cyan/80">
-                      posthog.capture(&apos;$screen&apos;, &#123; $screen_name &#125;)
-                    </code>
-                  </div>
-                  <div className="bg-input-bg rounded-lg p-3 space-y-1.5">
-                    <p className="font-semibold text-foreground">Identity</p>
-                    <code className="block text-cyan/80">posthog.identify(distinctId, props?)</code>
-                    <code className="block text-cyan/80">posthog.alias(alias, distinctId?)</code>
-                    <code className="block text-cyan/80">posthog.reset()</code>
-                    <code className="block text-cyan/80">posthog.get_distinct_id()</code>
-                  </div>
-                  <div className="bg-input-bg rounded-lg p-3 space-y-1.5">
-                    <p className="font-semibold text-foreground">Person &amp; Group</p>
-                    <code className="block text-cyan/80">posthog.setPersonProperties(props)</code>
-                    <code className="block text-cyan/80">posthog.setPersonPropertiesForFlags(props)</code>
-                    <code className="block text-cyan/80">posthog.group(type, key, props?)</code>
-                  </div>
-                  <div className="bg-input-bg rounded-lg p-3 space-y-1.5">
-                    <p className="font-semibold text-foreground">Feature Flags</p>
-                    <code className="block text-cyan/80">posthog.isFeatureEnabled(key)</code>
-                    <code className="block text-cyan/80">posthog.getFeatureFlag(key)</code>
-                    <code className="block text-cyan/80">posthog.reloadFeatureFlags()</code>
-                  </div>
-                  <div className="bg-input-bg rounded-lg p-3 space-y-1.5">
-                    <p className="font-semibold text-foreground">Super Properties</p>
-                    <code className="block text-cyan/80">posthog.register(props)</code>
-                    <code className="block text-cyan/80">posthog.register_once(props)</code>
-                    <code className="block text-cyan/80">posthog.unregister(key)</code>
-                  </div>
-                  <div className="bg-input-bg rounded-lg p-3 space-y-1.5">
-                    <p className="font-semibold text-foreground">Privacy &amp; Recording</p>
-                    <code className="block text-cyan/80">posthog.opt_in_capturing()</code>
-                    <code className="block text-cyan/80">posthog.opt_out_capturing()</code>
-                    <code className="block text-cyan/80">posthog.has_opted_out_capturing()</code>
-                    <code className="block text-cyan/80">posthog.startSessionRecording()</code>
-                    <code className="block text-cyan/80">posthog.stopSessionRecording()</code>
-                  </div>
-                </div>
-                <div className="flex gap-3 pt-2">
-                  <a
-                    href="https://posthog.com/docs/libraries/js"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-cyan hover:text-cyan-hover transition-colors underline"
-                  >
-                    posthog-js Documentation
-                  </a>
-                  <a
-                    href="https://posthog.com/docs/api"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-cyan hover:text-cyan-hover transition-colors underline"
-                  >
-                    PostHog API Reference
-                  </a>
-                  <a
-                    href="https://posthog.com/docs/data/events"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-cyan hover:text-cyan-hover transition-colors underline"
-                  >
-                    Event Types Guide
-                  </a>
-                </div>
-              </div>
-            </details>
+      <section className="bg-card border border-cyan/30 rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-xl">
+          <h2 className="text-lg font-semibold text-foreground">Fill your project with data</h2>
+          <p className="text-muted text-sm mt-1">
+            {/* The session replay tour has its own page, so it isn't in SCENARIOS. */}
+            {SCENARIOS.length + 1} tours send data as a crowd of made-up people, from web analytics to AI. Run one, or send them all.
+          </p>
+        </div>
+        <Link href="/tours" className="py-2.5 px-5 bg-cyan hover:bg-cyan-hover text-black font-semibold rounded-lg text-sm transition-colors">
+          See the tours
+        </Link>
+      </section>
 
-            {/* History */}
-            {phHistory.length > 0 && (
-              <div className="space-y-2 max-h-80 overflow-y-auto">
-                <p className="text-xs text-muted font-semibold">History:</p>
-                {phHistory.map((entry, i) => (
-                  <div
-                    key={i}
-                    className={`bg-input-bg rounded-lg p-3 border ${entry.isError ? "border-error/30" : "border-border/50"}`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <code className="text-xs text-muted font-mono truncate flex-1">{entry.command}</code>
-                      <button
-                        onClick={() => {
-                          setPhCommand(entry.command);
-                          showToast("Command loaded", "info");
-                        }}
-                        className="ml-2 text-xs text-cyan hover:text-cyan-hover transition-colors shrink-0"
-                      >
-                        Reuse
-                      </button>
-                    </div>
-                    <pre
-                      className={`text-xs font-mono overflow-x-auto ${entry.isError ? "text-error" : "text-foreground/80"}`}
-                    >
-                      {entry.result}
-                    </pre>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-      </main>
+      <section>
+        <h2 className="text-lg font-semibold text-foreground">Try it yourself</h2>
+        <p className="text-muted text-sm mt-1 mb-4">These send data as you, through the PostHog SDK.</p>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {TRY_PAGES.map((page) => (
+            <Link key={page.href} href={page.href} className="bg-card hover:bg-card-hover border border-border rounded-xl p-5 transition-colors block">
+              <h3 className="text-foreground font-semibold">{page.emoji} {page.label}</h3>
+              <p className="text-muted text-sm mt-1">{page.description}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
 
-      <ToastStack toasts={toasts} />
-    </>
+      <section>
+        <div className="flex items-baseline justify-between mb-3">
+          <h2 className="text-lg font-semibold text-foreground">Recent activity</h2>
+          <Link href="/event-log" className="text-cyan text-sm">Event log →</Link>
+        </div>
+        {eventLog.length === 0 ? (
+          <p className="text-muted text-sm">Nothing sent in this tab yet.</p>
+        ) : (
+          <ul className="bg-card border border-border rounded-xl divide-y divide-border/50">
+            {eventLog.slice(0, RECENT_ENTRIES).map((entry) => (
+              <li key={entry.id} className="flex gap-4 px-5 py-2.5 text-sm">
+                <span className="text-muted font-mono text-xs mt-0.5">{entry.timestamp.toLocaleTimeString()}</span>
+                <span className="text-foreground truncate">{entry.name}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
   );
 }

@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import RecordYourself from "@/components/RecordYourself";
 import { REPLAY_SCRIPTS } from "@/lib/replayScripts";
 
 export default function ReplayToursPage() {
   return (
-    <main className="max-w-4xl mx-auto p-6 space-y-6">
+    <main className="max-w-5xl mx-auto p-6 space-y-6">
       <div>
         <Link href="/tours" className="text-cyan text-sm">← Tours</Link>
         <h1 className="text-2xl font-bold text-foreground mt-2">🎬 Session replay</h1>
@@ -28,9 +29,7 @@ export default function ReplayToursPage() {
           </div>
         ))}
       </div>
-      <p className="text-muted text-sm">
-        Want to make your own recording? <Link href="/shop" className="text-cyan underline">Open the shop</Link> and click around.
-      </p>
+      <RecordYourself />
     </main>
   );
 }

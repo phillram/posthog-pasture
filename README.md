@@ -61,14 +61,15 @@ Then log in with any username + password `test`, continue as a guest, or registe
 
 ## Pages
 
-Each page is themed in its own colour so you can see at a glance which area you're in: Identify purple, Events orange, Errors red, Flags green, Tours cyan, Surveys pink, Sandboxes cyan. The Event Log uses the same palette so each entry's badge matches the area it came from.
+Each page is themed in its own colour so you can see at a glance which area you're in: Identify purple, Events orange, Errors red, Flags green, Tours cyan, Surveys pink, Console cyan. The Event Log uses the same palette so each entry's badge matches the area it came from.
 
-### Dashboard
+### Home
 
-The main workspace. Two sections:
+Where you land after logging in, at `/dashboard`. It shows which project you're connected to, links to the tours and to every "Try it yourself" page, and lists the last few things you sent.
 
-- **Quick Events** — one-click buttons that fire common event types (purchase, signup, error, pageview, session recording start/stop, etc.). Hover any button for a tooltip showing what it sends. Once a recording is running, "Watch This Session" opens it in PostHog's replay player.
-- **Sandboxes** — run arbitrary JavaScript in an expression sandbox, or run any PostHog SDK command from an in-page console with quick-command buttons and a reusable history. The JS sandbox sends the code you ran to PostHog. Sending the *result* is a separate toggle, off by default, because an expression can read cookies or localStorage.
+### Console
+
+Run posthog-js commands with ready-made examples and a reusable history, or run any JavaScript expression. A JavaScript run sends the code to PostHog. Sending the *result* is a separate toggle, off by default, because an expression can read cookies or localStorage.
 
 ### Identify
 
@@ -80,7 +81,7 @@ Below the profile, manage who you are to PostHog: identify the current user with
 
 Two sections:
 
-- **Event Tracking** — send any custom event name with freeform JSON properties, and manage super properties (register, unregister, inspect). Session properties sit alongside them: they attach to every event the same way, but PostHog drops them when the session ends.
+- **Event Tracking** — send a ready-made event with one click, or send any custom event name with freeform JSON properties, and manage super properties (register, unregister, inspect). Session properties sit alongside them: they attach to every event the same way, but PostHog drops them when the session ends.
 - **Event Reference** — a browsable catalogue of every PostHog event type, grouped into collapsible categories. Each entry has a description, a code example, and a Fire Event button to send a live demo. Demo events are named `pasture_demo_*` so they never mix with your real event names, and the Groups entry calls `posthog.group()` rather than sending an event.
 
 ### Errors
@@ -107,7 +108,7 @@ If the flag list stays empty after a few seconds, an ad blocker or privacy exten
 
 ### Tours
 
-Each tour fills one part of PostHog with realistic data. A tour's page lists what it sends and lets you choose how the data looks, how many people it covers and when it happened. The settings start with sensible values, so you can press **Send data** right away, or send all of them with the default settings. **Send all** leaves out session replay, because a replay has to be recorded in an open browser.
+Each tour fills one part of PostHog with realistic data. A tour's page lists what it sends and lets you choose how the data looks, how many people it covers and when it happened. The settings start with sensible values, so you can press **Send data** right away, or send every tour at once with those settings. **Send all** leaves out session replay, because a replay has to be recorded in an open browser.
 
 | Tour | What it fills |
 | --- | --- |
@@ -138,7 +139,7 @@ Each tour lives in `src/lib/scenarios/`. The page and the daily cron both run th
 
 ### Shop
 
-A small demo shop at `/shop`. Session replay needs a real page, so this is where the recordings happen. The gift card button is broken and the size guide does nothing, both on purpose.
+A small demo shop at `/shop`, linked from the session replay tour. That page can also start and stop a recording of you, and open it in PostHog. Session replay needs a real page, so this is where the recordings happen. The gift card button is broken and the size guide does nothing, both on purpose.
 
 ### Surveys
 
@@ -172,9 +173,9 @@ Filter by type, search by name or properties, export with Copy JSON or Download 
 ## Navigation
 
 - **Tours:** send data as a crowd of made-up people. Your own session isn't touched. The Tours page lists every tour.
-- **Try it yourself:** Identify, Events, Errors, Flags and Surveys. These send data as you, through the PostHog SDK.
+- **Try it yourself:** Events, Identify, Flags, Errors, Surveys and Console. These send data as you, through the PostHog SDK.
 
-Dashboard, Event log and Config sit beside them.
+Home, Event log and Config sit beside them.
 
 ---
 

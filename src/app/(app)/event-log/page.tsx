@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { usePosthog } from "@/contexts/PosthogContext";
 import HedgehogGif from "@/components/HedgehogGif";
 import ToastStack from "@/components/ToastStack";
@@ -171,7 +172,7 @@ export default function EventLogPage() {
 
         {eventLog.length === 0 ? (
           <div className="bg-card border border-border rounded-xl p-8 text-center">
-            <p className="text-muted text-sm">No events captured yet. Head to the Dashboard and start clicking!</p>
+            <p className="text-muted text-sm">Nothing captured yet. <Link href="/events" className="text-cyan underline">Send an event</Link> or <Link href="/tours" className="text-cyan underline">run a tour</Link>.</p>
           </div>
         ) : (
           <div className="bg-card border border-border rounded-xl p-6">

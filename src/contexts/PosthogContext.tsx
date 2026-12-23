@@ -726,6 +726,14 @@ export function PosthogProvider({ children }: { children: React.ReactNode }) {
     addLog({ type: "recording", name: "Session Recording Stopped" });
   }, [isInitialized, addLog]);
 
+  // Recording also starts by itself when the project has replay on, and
+  // posthog-js has no event for that, so ask it.
+  useEffect(() => {
+    if (!isInitialized) return;
+    const timer = setInterval(() => setIsRecording(posthog.sessionRecordingStarted()), 1000);
+    return () => clearInterval(timer);
+  }, [isInitialized]);
+
   const clearRequestError = useCallback(() => setLastRequestError(null), []);
 
   const clearEventLog = useCallback(() => {

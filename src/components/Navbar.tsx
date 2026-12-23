@@ -5,19 +5,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePosthog } from "@/contexts/PosthogContext";
+import { TRY_PAGES } from "@/lib/tryPages";
 
 interface NavItem {
   href: string;
   label: string;
 }
 
-const TRY_IT: NavItem[] = [
-  { href: "/identify", label: "👤 Identify" },
-  { href: "/events", label: "📖 Events" },
-  { href: "/errors", label: "🐞 Errors" },
-  { href: "/flags", label: "🚩 Flags" },
-  { href: "/surveys", label: "📝 Surveys" },
-];
+const TRY_ITEMS: NavItem[] = TRY_PAGES.map(({ href, emoji, label }) => ({ href, label: `${emoji} ${label}` }));
 
 function linkColor(active: boolean): string {
   return active ? "text-foreground" : "text-muted hover:text-foreground";
@@ -83,9 +78,9 @@ export default function Navbar() {
         </Link>
         {isAuthenticated && (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-            <NavLink item={{ href: "/dashboard", label: "Dashboard" }} />
+            <NavLink item={{ href: "/dashboard", label: "Home" }} />
             <NavLink item={{ href: "/tours", label: "Tours" }} />
-            <NavGroup label="Try it yourself" items={TRY_IT} />
+            <NavGroup label="Try it yourself" items={TRY_ITEMS} />
             <NavLink item={{ href: "/event-log", label: "Event log" }} />
             <NavLink item={{ href: "/config", label: "Config" }} />
           </div>
