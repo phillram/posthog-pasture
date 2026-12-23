@@ -100,7 +100,7 @@ Three demo flags drive live hedgehog GIF animations — set them up in PostHog t
 | `hog-dance`  | Multivariate | `sonic`, `cgi`, `triple` | Each variant shows a different dancing hedgehog |
 | `hog-action` | Multivariate | `run`, `sleep`, `swim`   | Hedgehog running, sleeping, or swimming         |
 
-All project flags are also listed with their current values. You can activate / deactivate boolean flags, switch multivariate variants, reload from the server, or clear all local overrides. Each row also has a Peek button that opens the flag in PostHog in a new tab.
+The flags that are on for you are also listed with their current values, and you can search them by name. PostHog doesn't send the browser flags that are off. You can activate / deactivate boolean flags, switch multivariate variants, reload from the server, or clear all local overrides. Each row also has a Peek button that opens the flag in PostHog in a new tab.
 
 Any flag whose value you've changed locally is highlighted with a dashed warning-coloured outline so it's clear which values came from your project and which you've changed yourself. Hover over a highlighted pill to confirm it's an override. Clear Overrides wipes those markers along with the local values.
 
