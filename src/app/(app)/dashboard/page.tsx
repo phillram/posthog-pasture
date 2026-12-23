@@ -9,11 +9,9 @@ import { posthogAppUrl } from "@/lib/posthogApp";
 import { SCENARIOS } from "@/lib/scenarios";
 import { TRY_PAGES } from "@/lib/tryPages";
 
-const RECENT_ENTRIES = 5;
-
 export default function HomePage() {
   const { user } = useAuth();
-  const { config, isInitialized, isOptedOut, flagsFailed, eventLog } = usePosthog();
+  const { config, isInitialized, isOptedOut, flagsFailed } = usePosthog();
 
   return (
     <main className="max-w-5xl mx-auto p-6 space-y-8">
@@ -71,25 +69,6 @@ export default function HomePage() {
             </Link>
           ))}
         </div>
-      </section>
-
-      <section>
-        <div className="flex items-baseline justify-between mb-3">
-          <h2 className="text-lg font-semibold text-foreground">Recent activity</h2>
-          <Link href="/event-log" className="text-cyan text-sm">Event log →</Link>
-        </div>
-        {eventLog.length === 0 ? (
-          <p className="text-muted text-sm">Nothing sent in this tab yet.</p>
-        ) : (
-          <ul className="bg-card border border-border rounded-xl divide-y divide-border/50">
-            {eventLog.slice(0, RECENT_ENTRIES).map((entry) => (
-              <li key={entry.id} className="flex gap-4 px-5 py-2.5 text-sm">
-                <span className="text-muted font-mono text-xs mt-0.5">{entry.timestamp.toLocaleTimeString()}</span>
-                <span className="text-foreground truncate">{entry.name}</span>
-              </li>
-            ))}
-          </ul>
-        )}
       </section>
     </main>
   );
