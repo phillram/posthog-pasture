@@ -3,6 +3,7 @@
 import Link from "next/link";
 import HedgehogGif from "@/components/HedgehogGif";
 import NotConnectedNotice from "@/components/NotConnectedNotice";
+import ProductCard from "@/components/ProductCard";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePosthog } from "@/contexts/PosthogContext";
 import { posthogAppUrl } from "@/lib/posthogApp";
@@ -63,10 +64,7 @@ export default function HomePage() {
         <p className="text-muted text-sm mt-1 mb-4">These send data as you, through the PostHog SDK.</p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {TRY_PAGES.map((page) => (
-            <Link key={page.href} href={page.href} className="bg-card hover:bg-card-hover border border-border rounded-xl p-5 transition-colors block">
-              <h3 className="text-foreground font-semibold">{page.emoji} {page.label}</h3>
-              <p className="text-muted text-sm mt-1">{page.description}</p>
-            </Link>
+            <ProductCard key={page.href} {...page} />
           ))}
         </div>
       </section>
