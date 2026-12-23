@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { usePosthog } from "@/contexts/PosthogContext";
@@ -11,8 +11,6 @@ import type { ScenarioResult } from "@/lib/scenarios/run";
 import type { OptionValue, ResultTable, Scenario, ScenarioOption } from "@/lib/scenarios/types";
 import { simulatedPersonsUrl } from "@/lib/simulatedUsers";
 import { TIMING_MODES, type TimingMode } from "@/lib/timing";
-
-const STEPS = ["What you'll send", "Shape the data", "People and timing", "Review"] as const;
 
 const PRIMARY = "py-2.5 px-5 bg-cyan hover:bg-cyan-hover text-black font-semibold rounded-lg text-sm transition-colors disabled:opacity-50";
 const SECONDARY = "py-2.5 px-5 bg-cyan/10 hover:bg-cyan/20 text-cyan border border-cyan/30 rounded-lg text-sm transition-colors";
@@ -164,16 +162,21 @@ function Results({ scenario, result, appHost, personsUrl }: { scenario: Scenario
   );
 }
 
-function TourWizard({ scenario }: { scenario: Scenario }) {
+function TourForm({ scenario }: { scenario: Scenario }) {
   const { config, isInitialized } = usePosthog();
   const runTour = useTourRunner();
-  const [step, setStep] = useState(0);
   const [options, setOptions] = useState(() => defaultOptions(scenario));
   const [userCount, setUserCount] = useState(scenario.defaultUsers);
   const [timingMode, setTimingMode] = useState<TimingMode>("1d");
   const [progress, setProgress] = useState<{ percent: number; label: string } | null>(null);
   const [result, setResult] = useState<ScenarioResult | null>(null);
   const [error, setError] = useState("");
+  const results = useRef<HTMLDivElement>(null);
+  const running = progress !== null;
+
+  useEffect(() => {
+    if (result) results.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [result]);
 
   const send = async () => {
     setError("");
@@ -188,88 +191,86 @@ function TourWizard({ scenario }: { scenario: Scenario }) {
     }
   };
 
+  const summary = [
+    ...scenario.options.map((option) => ({ label: option.label, value: shownValue(option, options[option.id]) })),
+    { label: "Simulated people", value: String(userCount) },
+    ...(scenario.timingNote ? [] : [{ label: "When it happened", value: TIMING_MODES.find((m) => m.id === timingMode)?.label ?? "" }]),
+  ];
+
   return (
-    <main className="max-w-3xl mx-auto p-6 space-y-6">
+    <main className="max-w-5xl mx-auto p-6 space-y-6">
       <div>
         <Link href="/tours" className="text-cyan text-sm">← Tours</Link>
         <h1 className="text-2xl font-bold text-foreground mt-2">{scenario.emoji} {scenario.label}</h1>
         <p className="text-muted text-sm">{scenario.description}</p>
       </div>
 
-      {!result && !progress && (
-        <>
-          <ol className="flex gap-2 flex-wrap">
-            {STEPS.map((name, i) => (
-              <li key={name}>
-                <button onClick={() => setStep(i)} aria-current={i === step ? "step" : undefined} className={chip(i === step)}>{i + 1}. {name}</button>
-              </li>
-            ))}
-          </ol>
-
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_20rem] gap-6 items-start">
+        <div className="space-y-6">
           <section className={PANEL}>
-            {step === 0 && <ul className="space-y-3 text-foreground text-sm list-disc pl-5">{scenario.sends.map((line) => <li key={line}>{line}</li>)}</ul>}
-            {step === 1 && (
-              <div className="space-y-6">
+            <h2 className="text-foreground font-semibold mb-3">What you&apos;ll send</h2>
+            <ul className="space-y-2 text-foreground text-sm list-disc pl-5">{scenario.sends.map((line) => <li key={line}>{line}</li>)}</ul>
+          </section>
+
+          <fieldset disabled={running} className="space-y-6 min-w-0 disabled:opacity-60">
+            {scenario.options.length > 0 && (
+              <section className={`${PANEL} space-y-6`}>
+                <h2 className="text-foreground font-semibold">Shape the data</h2>
                 {scenario.options.map((option) => (
                   <OptionField key={option.id} option={option} value={options[option.id]} onChange={(value) => setOptions((all) => ({ ...all, [option.id]: value }))} />
                 ))}
-              </div>
+              </section>
             )}
-            {step === 2 && (
-              <div className="space-y-6">
-                <div className="space-y-2">
-                  <label htmlFor="user-count" className="block text-foreground text-sm font-medium">Simulated people</label>
-                  <p className="text-muted text-xs">Up to {scenario.maxUsers}. Your own session isn&apos;t touched.</p>
-                  <NumberField id="user-count" value={userCount} min={1} max={scenario.maxUsers} presets={[10, 25, 50, 100, 200, 500].filter((n) => n <= scenario.maxUsers)} onChange={setUserCount} />
+
+            <section className={`${PANEL} space-y-6`}>
+              <h2 className="text-foreground font-semibold">People and timing</h2>
+              <div className="space-y-2">
+                <label htmlFor="user-count" className="block text-foreground text-sm font-medium">Simulated people</label>
+                <p className="text-muted text-xs">Up to {scenario.maxUsers}. Your own session isn&apos;t touched.</p>
+                <NumberField id="user-count" value={userCount} min={1} max={scenario.maxUsers} presets={[10, 25, 50, 100, 200, 500].filter((n) => n <= scenario.maxUsers)} onChange={setUserCount} />
+              </div>
+              {scenario.timingNote ? (
+                <p className="text-muted text-sm">{scenario.timingNote}</p>
+              ) : (
+                <div role="group" aria-labelledby="timing-label" className="space-y-2">
+                  <p id="timing-label" className="text-foreground text-sm font-medium">When it happened</p>
+                  <div className="grid sm:grid-cols-2 gap-2">
+                    {TIMING_MODES.map((mode) => (
+                      <button key={mode.id} type="button" aria-pressed={timingMode === mode.id} onClick={() => setTimingMode(mode.id)} className={`${chip(timingMode === mode.id)} text-left`}>
+                        <span className="block">{mode.label}</span><span className="block text-xs opacity-80">{mode.description}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                {scenario.timingNote ? (
-                  <p className="text-muted text-sm">{scenario.timingNote}</p>
-                ) : (
-                  <fieldset className="space-y-2">
-                    <legend className="text-foreground text-sm font-medium">When it happened</legend>
-                    <div className="grid sm:grid-cols-2 gap-2">
-                      {TIMING_MODES.map((mode) => (
-                        <button key={mode.id} type="button" aria-pressed={timingMode === mode.id} onClick={() => setTimingMode(mode.id)} className={`${chip(timingMode === mode.id)} text-left`}>
-                          <span className="block">{mode.label}</span><span className="block text-xs opacity-80">{mode.description}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
-                )}
-              </div>
-            )}
-            {step === 3 && (
-              <dl className="grid grid-cols-2 gap-4 text-sm">
-                {scenario.options.map((option) => (
-                  <div key={option.id}><dt className="text-muted text-xs">{option.label}</dt><dd className="text-foreground">{shownValue(option, options[option.id])}</dd></div>
-                ))}
-                <div><dt className="text-muted text-xs">Simulated people</dt><dd className="text-foreground">{userCount}</dd></div>
-                {!scenario.timingNote && <div><dt className="text-muted text-xs">When it happened</dt><dd className="text-foreground">{TIMING_MODES.find((m) => m.id === timingMode)?.label}</dd></div>}
-              </dl>
-            )}
-          </section>
+              )}
+            </section>
+          </fieldset>
+        </div>
 
-          {error && <div role="alert" className="bg-error/10 border border-error/30 rounded-xl p-4 text-error text-sm">Couldn&apos;t send everything. {error}</div>}
-
-          <div className="flex justify-between">
-            {step > 0 ? <button onClick={() => setStep(step - 1)} className={SECONDARY}>Back</button> : <span />}
-            {step < STEPS.length - 1 ? <button onClick={() => setStep(step + 1)} className={PRIMARY}>Next</button> : <button onClick={send} disabled={!isInitialized} className={PRIMARY}>Send data</button>}
-          </div>
-        </>
-      )}
-
-      {progress && (
-        <section role="status" className={`${PANEL} space-y-3`}>
-          <div className="flex justify-between text-sm text-foreground"><span>{progress.label}</span><span>{progress.percent}%</span></div>
-          <div className="h-3 bg-input-bg rounded-full overflow-hidden"><div className="h-full bg-cyan transition-all" style={{ width: `${progress.percent}%` }} /></div>
-        </section>
-      )}
+        <aside className={`${PANEL} space-y-4 lg:sticky lg:top-6`}>
+          <h2 className="text-foreground font-semibold">Ready to send</h2>
+          <dl className="space-y-2 text-sm">
+            {summary.map(({ label, value }) => (
+              <div key={label}><dt className="text-muted text-xs">{label}</dt><dd className="text-foreground break-words">{value}</dd></div>
+            ))}
+          </dl>
+          <button onClick={send} disabled={!isInitialized || running} className={`${PRIMARY} w-full`}>
+            {running ? "Sending" : result && !result.skipped ? "Send again" : "Send data"}
+          </button>
+          {progress && (
+            <div role="status" className="space-y-2">
+              <div className="flex justify-between text-xs text-foreground"><span>{progress.label}</span><span>{progress.percent}%</span></div>
+              <div className="h-2 bg-input-bg rounded-full overflow-hidden"><div className="h-full bg-cyan transition-all" style={{ width: `${progress.percent}%` }} /></div>
+            </div>
+          )}
+          {error && <p role="alert" className="text-error text-sm">Couldn&apos;t send everything. {error}</p>}
+        </aside>
+      </div>
 
       {result && (
-        <>
+        <div ref={results} className="space-y-6 scroll-mt-6">
           <Results scenario={scenario} result={result} appHost={posthogAppUrl(config.apiHost)} personsUrl={simulatedPersonsUrl(config.apiHost)} />
-          <button onClick={() => { setResult(null); setStep(1); }} className={SECONDARY}>Change settings and run again</button>
-        </>
+        </div>
       )}
     </main>
   );
@@ -277,7 +278,7 @@ function TourWizard({ scenario }: { scenario: Scenario }) {
 
 export default function TourPage() {
   const scenario = findScenario(useParams<{ id: string }>().id);
-  if (scenario) return <TourWizard key={scenario.id} scenario={scenario} />;
+  if (scenario) return <TourForm key={scenario.id} scenario={scenario} />;
   return (
     <main className="max-w-3xl mx-auto p-6 text-foreground">There&apos;s no tour here. <Link href="/tours" className="text-cyan underline">See all tours</Link></main>
   );

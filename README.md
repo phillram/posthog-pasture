@@ -107,7 +107,7 @@ If the flag list stays empty after a few seconds, an ad blocker or privacy exten
 
 ### Tours
 
-Guided wizards that each fill one part of PostHog with realistic data. Pick a tour to choose how the data looks, how many people it covers and when it happened, or send all of them with the default settings. **Send all** leaves out session replay, because a replay has to be recorded in an open browser.
+Each tour fills one part of PostHog with realistic data. A tour's page lists what it sends and lets you choose how the data looks, how many people it covers and when it happened. The settings start with sensible values, so you can press **Send data** right away, or send all of them with the default settings. **Send all** leaves out session replay, because a replay has to be recorded in an open browser.
 
 | Tour | What it fills |
 | --- | --- |
