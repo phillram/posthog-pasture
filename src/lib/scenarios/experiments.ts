@@ -134,10 +134,12 @@ export const experiments: Scenario = {
 function variantRows(tally: Map<string, Map<string, { people: number; converted: number }>>): (string | number)[][] {
   return [...tally].flatMap(([key, variants]) => {
     const control = pickControlVariant([...variants.keys()]);
+    // Without a real control the first variant stands in, unless it's the only one and there's nothing to compare.
+    const controlLabel = control === "control" || control === "false" ? "Control" : variants.size > 1 ? "Baseline" : "–";
     const rate = (variant: string) => variants.get(variant)!.converted / variants.get(variant)!.people;
     return [...variants].sort(([a], [b]) => Number(b === control) - Number(a === control) || a.localeCompare(b)).map(([variant, counts]) => {
       const lift = Math.round((rate(variant) / rate(control!) - 1) * 100);
-      const compared = variant === control ? "Control" : Number.isFinite(lift) ? `${lift >= 0 ? "+" : ""}${lift}%` : "–";
+      const compared = variant === control ? controlLabel : Number.isFinite(lift) ? `${lift >= 0 ? "+" : ""}${lift}%` : "–";
       return [key, variant, counts.people, counts.converted, `${Math.round(rate(variant) * 100)}%`, compared];
     });
   });
