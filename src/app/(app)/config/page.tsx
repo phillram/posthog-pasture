@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { usePosthog } from "@/contexts/PosthogContext";
 import HedgehogGif from "@/components/HedgehogGif";
+import Toggle from "@/components/Toggle";
 import ApiHostField, { US_CLOUD_HOST } from "@/components/ApiHostField";
 
 export default function ConfigPage() {
@@ -13,7 +14,6 @@ export default function ConfigPage() {
     updateConfig,
     resetConfig,
     initPosthog,
-    resetPerson,
     optIn,
     optOut,
     isOptedOut,
@@ -43,11 +43,20 @@ export default function ConfigPage() {
   };
 
   const handleFullReset = () => {
+    if (!window.confirm("Disconnect PostHog and clear your API key, settings and event log from this browser? Data already in PostHog stays there.")) return;
     resetConfig();
     setApiKey("");
     setApiHost(US_CLOUD_HOST);
     router.push("/");
   };
+
+  const settings = [
+    { label: "Autocapture", help: "Clicks, inputs and form submissions", checked: config.autocapture, onChange: (on: boolean) => updateConfig({ autocapture: on }) },
+    { label: "Pageviews", help: "A $pageview event on every page load", checked: config.capturePageview, onChange: (on: boolean) => updateConfig({ capturePageview: on }) },
+    { label: "Page leaves", help: "A $pageleave event when you leave a page", checked: config.capturePageleave, onChange: (on: boolean) => updateConfig({ capturePageleave: on }) },
+    { label: "Exceptions", help: "Uncaught errors and unhandled rejections", checked: exceptionAutocapture, onChange: setExceptionAutocapture },
+    { label: "Session recording", help: "Let this browser be recorded, if your project has session replay on", checked: !config.disableSessionRecording, onChange: (on: boolean) => updateConfig({ disableSessionRecording: !on }) },
+  ];
 
   return (
     <>
@@ -81,20 +90,22 @@ export default function ConfigPage() {
 
           <ApiHostField value={apiHost} onChange={setApiHost} />
 
-          {connectionChanged && (
+          {isInitialized && connectionChanged && (
             <p className="text-warning text-xs">
               The SDK cannot switch projects in place, so Pasture reloads the page to connect to this one. Your event
               log survives the reload.
             </p>
           )}
 
-          <button
-            onClick={handleSaveConnection}
-            disabled={!apiKey.trim()}
-            className="w-full py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {connectionChanged ? "Save & reconnect" : "Connected"}
-          </button>
+          {(connectionChanged || !isInitialized) && (
+            <button
+              onClick={handleSaveConnection}
+              disabled={!apiKey.trim()}
+              className="w-full py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isInitialized ? "Save & reconnect" : "Connect"}
+            </button>
+          )}
         </section>
 
         {/* Capture Settings */}
@@ -102,80 +113,15 @@ export default function ConfigPage() {
           <h2 className="text-lg font-semibold text-foreground">Capture Settings</h2>
           <p className="text-muted text-xs">Each change reaches the SDK right away. No reconnect, no page reload.</p>
 
-          {[
-            {
-              label: "Autocapture",
-              key: "autocapture" as const,
-              desc: "Automatically capture clicks, inputs, and form submissions",
-            },
-            {
-              label: "Capture Pageview",
-              key: "capturePageview" as const,
-              desc: "Automatically capture $pageview events on page load",
-            },
-            {
-              label: "Capture Pageleave",
-              key: "capturePageleave" as const,
-              desc: "Automatically capture $pageleave events",
-            },
-          ].map(({ label, key, desc }) => (
-            <div key={key} className="flex items-center justify-between py-2 border-b border-border/50">
+          {settings.map(({ label, help, checked, onChange }) => (
+            <div key={label} className="flex items-center justify-between gap-4 py-2 border-b border-border/50 last:border-0">
               <div>
                 <span className="text-sm font-medium text-foreground">{label}</span>
-                <p className="text-xs text-muted">{desc}</p>
+                <p className="text-xs text-muted">{help}</p>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={config[key]}
-                aria-label={label}
-                onClick={() => updateConfig({ [key]: !config[key] })}
-                className={`relative w-10 h-5 rounded-full transition-colors ${config[key] ? "bg-success" : "bg-muted/30"}`}
-              >
-                <span
-                  className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${config[key] ? "translate-x-5" : "translate-x-0"}`}
-                />
-              </button>
+              <Toggle checked={checked} onChange={onChange} label={label} />
             </div>
           ))}
-
-          <div className="flex items-center justify-between py-2 border-b border-border/50">
-            <div>
-              <span className="text-sm font-medium text-foreground">Capture Exceptions</span>
-              <p className="text-xs text-muted">Automatically capture uncaught errors and unhandled rejections</p>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={exceptionAutocapture}
-              aria-label="Capture exceptions"
-              onClick={() => setExceptionAutocapture(!exceptionAutocapture)}
-              className={`relative w-10 h-5 rounded-full transition-colors ${exceptionAutocapture ? "bg-success" : "bg-muted/30"}`}
-            >
-              <span
-                className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${exceptionAutocapture ? "translate-x-5" : "translate-x-0"}`}
-              />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between py-2 border-b border-border/50">
-            <div>
-              <span className="text-sm font-medium text-foreground">Disable Session Recording</span>
-              <p className="text-xs text-muted">Prevent session recording from starting</p>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={config.disableSessionRecording}
-              aria-label="Disable session recording"
-              onClick={() => updateConfig({ disableSessionRecording: !config.disableSessionRecording })}
-              className={`relative w-10 h-5 rounded-full transition-colors ${config.disableSessionRecording ? "bg-error" : "bg-muted/30"}`}
-            >
-              <span
-                className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${config.disableSessionRecording ? "translate-x-5" : "translate-x-0"}`}
-              />
-            </button>
-          </div>
         </section>
 
         {/* Opt In/Out */}
@@ -184,7 +130,7 @@ export default function ConfigPage() {
           <div className="flex items-center gap-3 mb-2">
             <div className={`w-3 h-3 rounded-full ${isOptedOut ? "bg-error" : "bg-success"}`} />
             <span className="text-sm text-foreground">
-              {isOptedOut ? "Opted Out — events are NOT being captured" : "Opted In — events are being captured"}
+              {isOptedOut ? "Opted out. This browser sends no events." : "Opted in. This browser sends events."}
             </span>
           </div>
           <p className="text-xs text-muted">
@@ -212,23 +158,10 @@ export default function ConfigPage() {
         <section className="bg-card border border-error/30 rounded-xl p-6 space-y-4">
           <h2 className="text-lg font-semibold text-error">Danger Zone</h2>
 
-          <div className="flex items-center justify-between py-3 border-b border-border/50">
-            <div>
-              <span className="text-sm font-medium text-foreground">Reset Person Data</span>
-              <p className="text-xs text-muted">Generate a new anonymous distinct_id and clear person properties</p>
-            </div>
-            <button
-              onClick={resetPerson}
-              className="py-2.5 px-4 bg-error/20 hover:bg-error/30 text-error font-medium rounded-lg transition-colors text-sm"
-            >
-              Reset Person
-            </button>
-          </div>
-
           <div className="flex items-center justify-between py-3">
             <div>
               <span className="text-sm font-medium text-foreground">Full Reset</span>
-              <p className="text-xs text-muted">Disconnect PostHog, clear API key and all settings</p>
+              <p className="text-xs text-muted">Disconnect PostHog and clear the API key, settings and event log from this browser</p>
             </div>
             <button
               onClick={handleFullReset}

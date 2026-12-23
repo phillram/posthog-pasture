@@ -164,7 +164,7 @@ Filter by type, search by name or properties, export with Copy JSON or Download 
 - **Connection** — view status, change API key, switch between US Cloud, EU Cloud, and a custom host, save & reconnect
 - **Capture Settings** — toggle autocapture, pageview capture, pageleave capture, exception autocapture, session recording
 - **Privacy & Consent** — opt in / opt out of event capturing, and read PostHog's own consent record (granted / denied / pending)
-- **Danger Zone** — reset person data (new anonymous ID) or a full reset that disconnects and clears everything
+- **Danger Zone** — a full reset that disconnects and clears everything. To become a new anonymous person instead, press Reset on the Identify page
 
 > Capture Settings apply the moment you flip them. Changing the API key or host reloads the page, because posthog-js cannot repoint a loaded SDK at a different project.
 

@@ -5,6 +5,7 @@ import { usePosthog } from "@/contexts/PosthogContext";
 import NotConnectedNotice from "@/components/NotConnectedNotice";
 import HedgehogGif from "@/components/HedgehogGif";
 import ToastStack from "@/components/ToastStack";
+import Toggle from "@/components/Toggle";
 import { useToast } from "@/hooks/useToast";
 
 const QUICK_FIRE_ERRORS = [
@@ -174,21 +175,7 @@ export default function ErrorsPage() {
                 />
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={throwReal}
-                  aria-label="Throw real JS error"
-                  onClick={() => {
-                    setThrowReal(!throwReal);
-                    showToast(throwReal ? "Real throw disabled" : "Real throw enabled", "info");
-                  }}
-                  className={`relative w-10 h-5 rounded-full transition-colors ${throwReal ? "bg-error" : "bg-muted/30"}`}
-                >
-                  <span
-                    className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${throwReal ? "translate-x-5" : "translate-x-0"}`}
-                  />
-                </button>
+                <Toggle checked={throwReal} onChange={setThrowReal} label="Throw real JS error" onColor="bg-error" />
                 <span className="text-xs text-muted">Throw real JS error (includes stack trace)</span>
               </div>
               <button

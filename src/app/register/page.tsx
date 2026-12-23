@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
+import Toggle from "@/components/Toggle";
 import HedgehogGif from "@/components/HedgehogGif";
 
 export default function RegisterPage() {
@@ -66,18 +67,7 @@ export default function RegisterPage() {
 
           {/* Apply feature flags toggle */}
           <div className="flex items-start gap-3 px-3 py-3 bg-input-bg border border-border rounded-lg">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={applyFeatureFlags}
-              aria-label="Apply feature flags on register"
-              onClick={() => setApplyFeatureFlags((v) => !v)}
-              className={`relative mt-0.5 shrink-0 w-10 h-5 rounded-full transition-colors ${applyFeatureFlags ? "bg-primary" : "bg-muted/30"}`}
-            >
-              <span
-                className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${applyFeatureFlags ? "translate-x-5" : "translate-x-0"}`}
-              />
-            </button>
+            <Toggle checked={applyFeatureFlags} onChange={setApplyFeatureFlags} label="Apply feature flags on register" onColor="bg-primary" className="mt-0.5" />
             <div>
               <p className="text-sm font-medium text-foreground">Apply feature flags on register</p>
               <p className="text-xs text-muted mt-0.5">

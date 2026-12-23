@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import HedgehogGif from "@/components/HedgehogGif";
+import Toggle from "@/components/Toggle";
 
 export default function LoginPage() {
   const [usernameOrEmail, setUsernameOrEmail] = useState("");
@@ -72,18 +73,7 @@ export default function LoginPage() {
 
           {/* Apply feature flags toggle */}
           <div className="flex items-start gap-3 px-3 py-3 bg-input-bg border border-border rounded-lg">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={applyFeatureFlags}
-              aria-label="Apply feature flags on login"
-              onClick={() => setApplyFeatureFlags((v) => !v)}
-              className={`relative mt-0.5 shrink-0 w-10 h-5 rounded-full transition-colors ${applyFeatureFlags ? "bg-primary" : "bg-muted/30"}`}
-            >
-              <span
-                className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${applyFeatureFlags ? "translate-x-5" : "translate-x-0"}`}
-              />
-            </button>
+            <Toggle checked={applyFeatureFlags} onChange={setApplyFeatureFlags} label="Apply feature flags on login" onColor="bg-primary" className="mt-0.5" />
             <div>
               <p className="text-sm font-medium text-foreground">Apply feature flags on login</p>
               <p className="text-xs text-muted mt-0.5">
