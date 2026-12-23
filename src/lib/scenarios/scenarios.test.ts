@@ -121,6 +121,12 @@ describe("experiments", () => {
     expect(tables![0].rows.map((row) => row.slice(0, 3))).toEqual([["exp", "control", 20], ["exp", "test", 20]]);
   });
 
+  it("doesn't call a test variant control when it's the only one anyone got", () => {
+    const users: SimUser[] = [{ distinctId: "a", personProps: {}, flags: { exp: "test" } }];
+    const { tables } = build("experiments", { users, options: options({ flag: "exp" }) });
+    expect(tables![0].rows[0].at(-1)).toBe("–");
+  });
+
   it("keeps people the flag is off for, as their own group", () => {
     const users: SimUser[] = [{ distinctId: "on", personProps: {}, flags: { exp: "test" } }, { distinctId: "off", personProps: {}, flags: {} }];
     const { events } = build("experiments", { users, options: options({ flag: "exp" }) });
