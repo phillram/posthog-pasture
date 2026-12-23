@@ -98,13 +98,13 @@ export default function ConsolePage() {
         <NotConnectedNotice />
 
         {/* PostHog Console */}
-        <div className="bg-card border border-cyan/30 rounded-xl p-6 space-y-4">
+        <div className="bg-card border border-product/30 rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-semibold text-foreground">PostHog commands</h2>
               <p className="text-muted text-xs mt-1">
                 Run posthog-js commands directly, just like in the browser console. Use{" "}
-                <code className="bg-input-bg px-1.5 py-0.5 rounded text-cyan font-mono text-xs">posthog</code> as
+                <code className="bg-input-bg px-1.5 py-0.5 rounded text-product font-mono text-xs">posthog</code> as
                 the reference.
               </p>
             </div>
@@ -112,7 +112,7 @@ export default function ConsolePage() {
               href="https://posthog.com/docs/libraries/js"
               target="_blank"
               rel="noopener noreferrer"
-              className="shrink-0 py-1.5 px-4 bg-cyan/20 hover:bg-cyan/30 text-cyan font-medium rounded-lg transition-colors text-xs"
+              className="shrink-0 py-1.5 px-4 bg-product/20 hover:bg-product/30 text-product font-medium rounded-lg transition-colors text-xs"
             >
               JS Docs &rarr;
             </a>
@@ -131,7 +131,7 @@ export default function ConsolePage() {
                 }}
                 rows={3}
                 placeholder="posthog.capture('my_event', { key: 'value' })"
-                className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-cyan text-sm font-mono pr-28"
+                className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-product text-sm font-mono pr-28"
               />
               <kbd className="absolute bottom-2.5 right-2.5 pointer-events-none inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-background border border-border rounded text-xs text-muted font-sans select-none">
                 <span>⌘</span>
@@ -141,7 +141,7 @@ export default function ConsolePage() {
             <div className="flex gap-2 items-center">
               <button
                 onClick={handlePhCommand}
-                className="py-2.5 px-4 bg-cyan hover:bg-cyan-hover text-white font-medium rounded-lg transition-colors text-sm"
+                className="py-2.5 px-4 bg-product hover:bg-product-hover text-black font-medium rounded-lg transition-colors text-sm"
               >
                 Execute
               </button>
@@ -187,7 +187,7 @@ export default function ConsolePage() {
                     setPhCommand(cmd.code);
                     showToast(`"${cmd.label}" loaded`, "info");
                   }}
-                  className="px-2 py-1 bg-cyan/10 hover:bg-cyan/20 text-cyan text-xs rounded transition-colors font-mono"
+                  className="px-2 py-1 bg-product/10 hover:bg-product/20 text-product text-xs rounded transition-colors font-mono"
                 >
                   {cmd.label}
                 </button>
@@ -204,45 +204,45 @@ export default function ConsolePage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="bg-input-bg rounded-lg p-3 space-y-1.5">
                   <p className="font-semibold text-foreground">Event Capture</p>
-                  <code className="block text-cyan/80">posthog.capture(event, properties?)</code>
-                  <code className="block text-cyan/80">posthog.capture(&apos;$pageview&apos;)</code>
-                  <code className="block text-cyan/80">posthog.capture(&apos;$pageleave&apos;)</code>
-                  <code className="block text-cyan/80">
+                  <code className="block text-product/80">posthog.capture(event, properties?)</code>
+                  <code className="block text-product/80">posthog.capture(&apos;$pageview&apos;)</code>
+                  <code className="block text-product/80">posthog.capture(&apos;$pageleave&apos;)</code>
+                  <code className="block text-product/80">
                     posthog.capture(&apos;$screen&apos;, &#123; $screen_name &#125;)
                   </code>
                 </div>
                 <div className="bg-input-bg rounded-lg p-3 space-y-1.5">
                   <p className="font-semibold text-foreground">Identity</p>
-                  <code className="block text-cyan/80">posthog.identify(distinctId, props?)</code>
-                  <code className="block text-cyan/80">posthog.alias(alias, distinctId?)</code>
-                  <code className="block text-cyan/80">posthog.reset()</code>
-                  <code className="block text-cyan/80">posthog.get_distinct_id()</code>
+                  <code className="block text-product/80">posthog.identify(distinctId, props?)</code>
+                  <code className="block text-product/80">posthog.alias(alias, distinctId?)</code>
+                  <code className="block text-product/80">posthog.reset()</code>
+                  <code className="block text-product/80">posthog.get_distinct_id()</code>
                 </div>
                 <div className="bg-input-bg rounded-lg p-3 space-y-1.5">
                   <p className="font-semibold text-foreground">Person &amp; Group</p>
-                  <code className="block text-cyan/80">posthog.setPersonProperties(props)</code>
-                  <code className="block text-cyan/80">posthog.setPersonPropertiesForFlags(props)</code>
-                  <code className="block text-cyan/80">posthog.group(type, key, props?)</code>
+                  <code className="block text-product/80">posthog.setPersonProperties(props)</code>
+                  <code className="block text-product/80">posthog.setPersonPropertiesForFlags(props)</code>
+                  <code className="block text-product/80">posthog.group(type, key, props?)</code>
                 </div>
                 <div className="bg-input-bg rounded-lg p-3 space-y-1.5">
                   <p className="font-semibold text-foreground">Feature Flags</p>
-                  <code className="block text-cyan/80">posthog.isFeatureEnabled(key)</code>
-                  <code className="block text-cyan/80">posthog.getFeatureFlag(key)</code>
-                  <code className="block text-cyan/80">posthog.reloadFeatureFlags()</code>
+                  <code className="block text-product/80">posthog.isFeatureEnabled(key)</code>
+                  <code className="block text-product/80">posthog.getFeatureFlag(key)</code>
+                  <code className="block text-product/80">posthog.reloadFeatureFlags()</code>
                 </div>
                 <div className="bg-input-bg rounded-lg p-3 space-y-1.5">
                   <p className="font-semibold text-foreground">Super Properties</p>
-                  <code className="block text-cyan/80">posthog.register(props)</code>
-                  <code className="block text-cyan/80">posthog.register_once(props)</code>
-                  <code className="block text-cyan/80">posthog.unregister(key)</code>
+                  <code className="block text-product/80">posthog.register(props)</code>
+                  <code className="block text-product/80">posthog.register_once(props)</code>
+                  <code className="block text-product/80">posthog.unregister(key)</code>
                 </div>
                 <div className="bg-input-bg rounded-lg p-3 space-y-1.5">
                   <p className="font-semibold text-foreground">Privacy &amp; Recording</p>
-                  <code className="block text-cyan/80">posthog.opt_in_capturing()</code>
-                  <code className="block text-cyan/80">posthog.opt_out_capturing()</code>
-                  <code className="block text-cyan/80">posthog.has_opted_out_capturing()</code>
-                  <code className="block text-cyan/80">posthog.startSessionRecording()</code>
-                  <code className="block text-cyan/80">posthog.stopSessionRecording()</code>
+                  <code className="block text-product/80">posthog.opt_in_capturing()</code>
+                  <code className="block text-product/80">posthog.opt_out_capturing()</code>
+                  <code className="block text-product/80">posthog.has_opted_out_capturing()</code>
+                  <code className="block text-product/80">posthog.startSessionRecording()</code>
+                  <code className="block text-product/80">posthog.stopSessionRecording()</code>
                 </div>
               </div>
               <div className="flex gap-3 pt-2">
@@ -250,7 +250,7 @@ export default function ConsolePage() {
                   href="https://posthog.com/docs/libraries/js"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-cyan hover:text-cyan-hover transition-colors underline"
+                  className="text-product hover:text-product-hover transition-colors underline"
                 >
                   posthog-js Documentation
                 </a>
@@ -258,7 +258,7 @@ export default function ConsolePage() {
                   href="https://posthog.com/docs/api"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-cyan hover:text-cyan-hover transition-colors underline"
+                  className="text-product hover:text-product-hover transition-colors underline"
                 >
                   PostHog API Reference
                 </a>
@@ -266,7 +266,7 @@ export default function ConsolePage() {
                   href="https://posthog.com/docs/data/events"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-cyan hover:text-cyan-hover transition-colors underline"
+                  className="text-product hover:text-product-hover transition-colors underline"
                 >
                   Event Types Guide
                 </a>
@@ -290,7 +290,7 @@ export default function ConsolePage() {
                         setPhCommand(entry.command);
                         showToast("Command loaded", "info");
                       }}
-                      className="ml-2 text-xs text-cyan hover:text-cyan-hover transition-colors shrink-0"
+                      className="ml-2 text-xs text-product hover:text-product-hover transition-colors shrink-0"
                     >
                       Reuse
                     </button>
@@ -307,7 +307,7 @@ export default function ConsolePage() {
         </div>
 
         {/* JS Sandbox */}
-        <div className="bg-card border border-cyan/30 rounded-xl p-6">
+        <div className="bg-card border border-product/30 rounded-xl p-6">
           <h2 className="text-base font-semibold text-foreground mb-3">JavaScript expressions</h2>
           <p className="text-muted text-xs mb-3">
             Run JavaScript expressions. Each run sends a{" "}
@@ -330,11 +330,11 @@ export default function ConsolePage() {
               onChange={(e) => setJsCode(e.target.value)}
               rows={3}
               placeholder="document.title"
-              className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-cyan text-sm font-mono"
+              className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-product text-sm font-mono"
             />
             <button
               onClick={handleRunJs}
-              className="w-full py-2.5 bg-cyan hover:bg-cyan-hover text-white font-medium rounded-lg transition-colors text-sm"
+              className="w-full py-2.5 bg-product hover:bg-product-hover text-black font-medium rounded-lg transition-colors text-sm"
             >
               Run & Capture
             </button>
@@ -370,7 +370,7 @@ export default function ConsolePage() {
                       setJsResult("");
                       showToast(`"${s.label}" loaded`, "info");
                     }}
-                    className="px-2 py-1 bg-cyan/10 hover:bg-cyan/20 text-cyan text-xs rounded transition-colors"
+                    className="px-2 py-1 bg-product/10 hover:bg-product/20 text-product text-xs rounded transition-colors"
                   >
                     {s.label}
                   </button>

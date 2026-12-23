@@ -36,7 +36,7 @@ export default function QuickEvents({ showToast }: { showToast: (message: string
               captureEvent(event, props());
               showToast(`"${event}" sent`);
             }}
-            className="py-2.5 px-4 bg-primary/15 hover:bg-primary/25 text-primary font-medium rounded-lg transition-colors text-sm disabled:opacity-40 disabled:cursor-not-allowed"
+            className="py-2.5 px-4 bg-product/15 hover:bg-product/25 text-product font-medium rounded-lg transition-colors text-sm disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {label}
           </button>

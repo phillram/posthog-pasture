@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import Link from "next/link";
+import { useState } from "react";
 import HedgehogGif from "@/components/HedgehogGif";
+import ProductCard from "@/components/ProductCard";
 import { usePosthog } from "@/contexts/PosthogContext";
 import { describeSendError, useTourRunner } from "@/hooks/useTourRunner";
 import { SCENARIOS } from "@/lib/scenarios";
@@ -16,24 +16,6 @@ const STATUS_COLOR: Record<RunStatus["state"], string> = {
   skipped: "text-warning",
   failed: "text-error",
 };
-
-interface TourCardProps {
-  href: string;
-  emoji: string;
-  label: string;
-  description: string;
-  children?: ReactNode;
-}
-
-function TourCard({ href, emoji, label, description, children }: TourCardProps) {
-  return (
-    <Link href={href} className="bg-card hover:bg-card-hover border border-cyan/30 rounded-xl p-5 transition-colors block">
-      <h2 className="text-foreground font-semibold">{emoji} {label}</h2>
-      <p className="text-muted text-sm mt-1">{description}</p>
-      {children}
-    </Link>
-  );
-}
 
 export default function ToursPage() {
   const { isInitialized } = usePosthog();
@@ -86,14 +68,14 @@ export default function ToursPage() {
         {SCENARIOS.map((scenario) => {
           const status = statuses[scenario.id];
           return (
-            <TourCard key={scenario.id} href={`/tours/${scenario.id}`} emoji={scenario.emoji} label={scenario.label} description={scenario.description}>
+            <ProductCard heading="h2" key={scenario.id} href={`/tours/${scenario.id}`} emoji={scenario.emoji} label={scenario.label} description={scenario.description}>
               {status && <p role="status" className={`text-xs mt-3 ${STATUS_COLOR[status.state]}`}>{status.detail}</p>}
-            </TourCard>
+            </ProductCard>
           );
         })}
-        <TourCard href="/tours/replays" emoji="🎬" label="Session replay" description="Watch a visitor use the demo shop, and get a real recording of it.">
+        <ProductCard heading="h2" href="/tours/replays" emoji="🎬" label="Session replay" description="Watch a visitor use the demo shop, and get a real recording of it.">
           <p className="text-muted text-xs mt-3">Records in this browser, so Send all leaves it out.</p>
-        </TourCard>
+        </ProductCard>
       </div>
     </main>
   );

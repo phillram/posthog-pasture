@@ -6,34 +6,19 @@ import { usePosthog } from "@/contexts/PosthogContext";
 import HedgehogGif from "@/components/HedgehogGif";
 import ToastStack from "@/components/ToastStack";
 import { useToast } from "@/hooks/useToast";
+import { productStyle, type Product } from "@/lib/productColors";
 
-// Each type maps to its source feature's color so log entries match the rest of the UI:
-// event/pageview/recording = orange (events), identify/person/group = purple (people),
-// flag = green (flags), error = red (errors), tour = cyan (tours), config = neutral.
-const typeColors: Record<string, string> = {
-  event: "text-primary",
-  identify: "text-accent",
-  pageview: "text-primary",
-  group: "text-accent",
-  error: "text-error",
-  config: "text-muted",
-  person: "text-accent",
-  flag: "text-success",
-  recording: "text-primary",
-  tour: "text-cyan",
-};
-
-const typeBadgeColors: Record<string, string> = {
-  event: "bg-primary/20 text-primary",
-  identify: "bg-accent/20 text-accent",
-  pageview: "bg-primary/20 text-primary",
-  group: "bg-accent/20 text-accent",
-  error: "bg-error/20 text-error",
-  config: "bg-muted/20 text-muted",
-  person: "bg-accent/20 text-accent",
-  flag: "bg-success/20 text-success",
-  recording: "bg-primary/20 text-primary",
-  tour: "bg-cyan/20 text-cyan",
+// Entries take the color of the product they belong to. Types left out, such as config, are gray.
+const TYPE_PRODUCTS: Record<string, Product> = {
+  event: "events",
+  pageview: "events",
+  identify: "identify",
+  group: "identify",
+  person: "identify",
+  error: "errors",
+  flag: "flags",
+  recording: "replays",
+  tour: "tours",
 };
 
 const TYPE_OPTIONS = ["all", "event", "identify", "pageview", "group", "error", "config", "person", "flag", "recording", "tour"] as const;
@@ -49,6 +34,7 @@ interface LogEntry {
 function EventLogRow({ entry }: { entry: LogEntry }) {
   const [expanded, setExpanded] = useState(false);
   const hasProps = entry.properties && Object.keys(entry.properties).length > 0;
+  const product = TYPE_PRODUCTS[entry.type];
   const propCount = hasProps ? Object.keys(entry.properties!).length : 0;
 
   const toggle = () => {
@@ -56,7 +42,7 @@ function EventLogRow({ entry }: { entry: LogEntry }) {
   };
 
   return (
-    <div className="border-b border-border/50 pb-2 animate-fade-in">
+    <div style={productStyle(product)} className="border-b border-border/50 pb-2 animate-fade-in">
       <button
         type="button"
         onClick={toggle}
@@ -71,11 +57,11 @@ function EventLogRow({ entry }: { entry: LogEntry }) {
           {entry.timestamp.toLocaleTimeString()}
         </span>
         <span
-          className={`text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap ${typeBadgeColors[entry.type] || "bg-muted/20 text-muted"}`}
+          className={`text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap ${product ? "bg-product/20 text-product" : "bg-muted/20 text-muted"}`}
         >
           {entry.type}
         </span>
-        <span className={`font-medium flex-1 min-w-0 truncate ${typeColors[entry.type] || "text-foreground"}`}>
+        <span className={`font-medium flex-1 min-w-0 truncate ${product ? "text-product" : "text-muted"}`}>
           {entry.name}
         </span>
         {hasProps && (
