@@ -1,15 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { usePosthog } from "@/contexts/PosthogContext";
 import HedgehogGif from "@/components/HedgehogGif";
 import ToastStack from "@/components/ToastStack";
 import { useToast } from "@/hooks/useToast";
 import { posthogAppUrl } from "@/lib/posthogApp";
-
-// ── Flag definitions ──
-// hog-spin:   Boolean flag. true = show spinning hedgehog, false = disabled.
-// hog-dance:  Multivariate flag. Values: "sonic", "cgi", "triple".
-// hog-action: Multivariate flag. Values: "run", "sleep", "swim".
 
 // GIF URLs for each flag variant
 const GIFS = {
@@ -29,6 +25,84 @@ const GIFS = {
   },
 };
 
+interface HogFlag {
+  key: string;
+  label: string;
+  help: string;
+  /** The GIF for each value the flag can have. */
+  gifs: { value: true | string; label: string; url: string }[];
+}
+
+const HOG_FLAGS: HogFlag[] = [
+  { key: "hog-spin", label: "Hog Spin", help: "Boolean flag. Turn it on to see a spinning hedgehog.", gifs: [{ value: true, label: "On", url: GIFS.spin }] },
+  {
+    key: "hog-dance",
+    label: "Hog Dance",
+    help: "Multivariate flag. Pick a dance style for the hedgehog.",
+    gifs: [
+      { value: "sonic", label: "Sonic", url: GIFS.dance.sonic },
+      { value: "cgi", label: "CGI", url: GIFS.dance.cgi },
+      { value: "triple", label: "Triple", url: GIFS.dance.triple },
+    ],
+  },
+  {
+    key: "hog-action",
+    label: "Hog Action",
+    help: "Multivariate flag. Choose what the hedgehog does.",
+    gifs: [
+      { value: "run", label: "Run", url: GIFS.action.run },
+      { value: "sleep", label: "Sleep", url: GIFS.action.sleep },
+      { value: "swim", label: "Swim", url: GIFS.action.swim },
+    ],
+  },
+];
+
+/** The value the "Switch" button moves to. PostHog doesn't tell the browser which variants a flag has, so other flags try the usual two. */
+function nextVariant(key: string, current: string): string {
+  const variants = HOG_FLAGS.find((flag) => flag.key === key)?.gifs.map((gif) => String(gif.value)) ?? ["control", "test"];
+  return variants[(variants.indexOf(current) + 1) % variants.length];
+}
+
+function HogCard({ flag, value, loading, onPick }: { flag: HogFlag; value: boolean | string | undefined; loading: boolean; onPick: (value: boolean | string) => void }) {
+  const shown = flag.gifs.find((gif) => gif.value === value);
+  const choices = [...flag.gifs, { value: false as const, label: "Off" }];
+  return (
+    <div className="bg-card border border-border rounded-xl p-6 flex flex-col items-center text-center">
+      <div className="w-32 h-32 mb-4 rounded-lg overflow-hidden flex items-center justify-center bg-input-bg border border-border">
+        {shown && !loading ? (
+          // Plain <img> on purpose. next/image sends a GIF through the optimizer,
+          // and the optimizer removes the animation.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={shown.url} alt={`${flag.label}: ${shown.label}`} className="w-32 h-32 rounded-lg object-cover" />
+        ) : (
+          <div className="flex flex-col items-center gap-2 text-muted">
+            <span className={`text-4xl ${loading ? "animate-pulse" : "opacity-30"}`}>🦔</span>
+            <span className="text-xs">{loading ? "Loading" : "Off"}</span>
+          </div>
+        )}
+      </div>
+      <h3 className="text-sm font-semibold text-foreground mb-1">{flag.label}</h3>
+      <p className="text-xs text-muted mb-2">{flag.help}</p>
+      <code className="text-xs font-mono text-muted/80 bg-input-bg px-2 py-1 rounded mb-4">{flag.key}</code>
+      <div className="flex gap-1.5 w-full mt-auto">
+        {choices.map((choice) => {
+          const picked = choice.value === false ? !shown : choice === shown;
+          return (
+            <button
+              key={choice.label}
+              aria-pressed={picked}
+              onClick={() => onPick(choice.value)}
+              className={`flex-1 py-2 text-xs font-medium rounded-lg transition-colors ${picked ? "bg-success text-white" : "bg-success/20 hover:bg-success/30 text-success"}`}
+            >
+              {choice.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function FlagsPage() {
   const {
     featureFlags,
@@ -45,6 +119,7 @@ export default function FlagsPage() {
   } = usePosthog();
 
   const { toasts, showToast } = useToast();
+  const [search, setSearch] = useState("");
 
   // ── Override helpers ──
   // The context owns the override map, because posthog-js stores it as one
@@ -56,69 +131,18 @@ export default function FlagsPage() {
   };
 
   const toggleProjectFlag = (key: string, currentValue: boolean | string) => {
-    let next: boolean | string;
-    if (typeof currentValue === "boolean") {
-      next = !currentValue;
-    } else {
-      next = currentValue === "control" ? "test" : "control";
-    }
+    const next = typeof currentValue === "boolean" ? !currentValue : nextVariant(key, currentValue);
     setFlagOverride(key, next);
     showToast(`"${key}" ${typeof next === "boolean" ? (next ? "activated" : "deactivated") : `switched to "${next}"`}`);
   };
 
   // ── Derived data ──
 
-  const activeFlags = Object.entries(featureFlags)
-    .filter(([, value]) => value === true || (typeof value === "string" && value !== "false"))
-    .sort(([a], [b]) => a.localeCompare(b));
-
   const allFlags = Object.entries(featureFlags).sort(([a], [b]) => a.localeCompare(b));
+  const query = search.trim().toLowerCase();
+  const shownFlags = allFlags.filter(([key]) => key.toLowerCase().includes(query));
 
   const posthogHost = posthogAppUrl(config.apiHost);
-
-  // ── Render helpers for each flag card ──
-
-  // Derive hedgehog flag values directly from context state
-  const hogSpin = featureFlags["hog-spin"];
-  const hogDance = featureFlags["hog-dance"];
-  const hogAction = featureFlags["hog-action"];
-
-  function renderGifOrPlaceholder(gifUrl: string | null) {
-    if (isInitialized && !flagsReady) {
-      return (
-        <div className="flex flex-col items-center gap-2 text-muted">
-          <span className="text-4xl animate-pulse">🦔</span>
-          <span className="text-xs">Loading...</span>
-        </div>
-      );
-    }
-    if (gifUrl) {
-      // Plain <img> on purpose. next/image sends a GIF through the optimizer,
-      // and the optimizer removes the animation.
-      // eslint-disable-next-line @next/next/no-img-element
-      return <img src={gifUrl} alt="Hedgehog" className="w-32 h-32 rounded-lg object-cover" />;
-    }
-    return (
-      <div className="flex flex-col items-center gap-2 text-muted">
-        <span className="text-4xl opacity-30">🦔</span>
-        <span className="text-xs">Flag disabled</span>
-      </div>
-    );
-  }
-
-  // Determine which GIF to show for each flag
-  let spinGif: string | null = null;
-  if (hogSpin === true) spinGif = GIFS.spin;
-
-  let danceGif: string | null = null;
-  if (hogDance === "sonic") danceGif = GIFS.dance.sonic;
-  if (hogDance === "cgi") danceGif = GIFS.dance.cgi;
-  if (hogDance === "triple") danceGif = GIFS.dance.triple;
-
-  let actionGif: string | null = null;
-  if (hogAction === "run") actionGif = GIFS.action.run;
-  if (hogAction === "sleep") actionGif = GIFS.action.sleep;
-  if (hogAction === "swim") actionGif = GIFS.action.swim;
 
   return (
     <>
@@ -152,163 +176,28 @@ export default function FlagsPage() {
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* ── hog-spin (Boolean) ── */}
-            <div className="bg-card border border-border rounded-xl p-6 flex flex-col items-center text-center">
-              <div className="w-32 h-32 mb-4 rounded-lg overflow-hidden flex items-center justify-center bg-input-bg border border-border">
-                {renderGifOrPlaceholder(spinGif)}
-              </div>
-              <h3 className="text-sm font-semibold text-foreground mb-1">Hog Spin</h3>
-              <p className="text-xs text-muted mb-2">Boolean flag. Enable to see a spinning hedgehog.</p>
-              <code className="text-xs font-mono text-muted/80 bg-input-bg px-2 py-1 rounded mb-3">hog-spin</code>
-              <p className="text-xs text-muted mb-2">
-                Current: <span className="font-semibold text-foreground">{hogSpin === true ? "true" : "false"}</span>
-              </p>
-              <button
-                onClick={() => overrideFlag("hog-spin", hogSpin !== true)}
-                className={`w-full py-2.5 px-4 font-medium rounded-lg transition-colors text-sm ${
-                  hogSpin === true
-                    ? "bg-success/20 hover:bg-success/30 text-success"
-                    : "bg-success hover:bg-success-hover text-white"
-                }`}
-              >
-                {hogSpin === true ? "Deactivate" : "Activate"}
-              </button>
-            </div>
-
-            {/* ── hog-dance (Multivariate: sonic, cgi, triple) ── */}
-            <div className="bg-card border border-border rounded-xl p-6 flex flex-col items-center text-center">
-              <div className="w-32 h-32 mb-4 rounded-lg overflow-hidden flex items-center justify-center bg-input-bg border border-border">
-                {renderGifOrPlaceholder(danceGif)}
-              </div>
-              <h3 className="text-sm font-semibold text-foreground mb-1">Hog Dance</h3>
-              <p className="text-xs text-muted mb-2">Multivariate flag. Pick a dance style for the hedgehog.</p>
-              <code className="text-xs font-mono text-muted/80 bg-input-bg px-2 py-1 rounded mb-3">hog-dance</code>
-              <p className="text-xs text-muted mb-2">
-                Current: <span className="font-semibold text-foreground">{hogDance || "off"}</span>
-              </p>
-              <div className="grid grid-cols-3 gap-1.5 w-full mb-2">
-                <button
-                  onClick={() => overrideFlag("hog-dance", "sonic")}
-                  className={`py-2 text-xs font-medium rounded-lg transition-colors ${hogDance === "sonic" ? "bg-success text-white" : "bg-success/20 hover:bg-success/30 text-success"}`}
-                >
-                  Sonic
-                </button>
-                <button
-                  onClick={() => overrideFlag("hog-dance", "cgi")}
-                  className={`py-2 text-xs font-medium rounded-lg transition-colors ${hogDance === "cgi" ? "bg-success text-white" : "bg-success/20 hover:bg-success/30 text-success"}`}
-                >
-                  CGI
-                </button>
-                <button
-                  onClick={() => overrideFlag("hog-dance", "triple")}
-                  className={`py-2 text-xs font-medium rounded-lg transition-colors ${hogDance === "triple" ? "bg-success text-white" : "bg-success/20 hover:bg-success/30 text-success"}`}
-                >
-                  Triple
-                </button>
-              </div>
-              <button
-                onClick={() => overrideFlag("hog-dance", false)}
-                className="w-full py-2 text-xs font-medium rounded-lg transition-colors bg-success/20 hover:bg-success/30 text-success"
-              >
-                Disable
-              </button>
-            </div>
-
-            {/* ── hog-action (Multivariate: run, sleep, swim) ── */}
-            <div className="bg-card border border-border rounded-xl p-6 flex flex-col items-center text-center">
-              <div className="w-32 h-32 mb-4 rounded-lg overflow-hidden flex items-center justify-center bg-input-bg border border-border">
-                {renderGifOrPlaceholder(actionGif)}
-              </div>
-              <h3 className="text-sm font-semibold text-foreground mb-1">Hog Action</h3>
-              <p className="text-xs text-muted mb-2">Multivariate flag. Choose what the hedgehog does.</p>
-              <code className="text-xs font-mono text-muted/80 bg-input-bg px-2 py-1 rounded mb-3">hog-action</code>
-              <p className="text-xs text-muted mb-2">
-                Current: <span className="font-semibold text-foreground">{hogAction || "off"}</span>
-              </p>
-              <div className="grid grid-cols-3 gap-1.5 w-full mb-2">
-                <button
-                  onClick={() => overrideFlag("hog-action", "run")}
-                  className={`py-2 text-xs font-medium rounded-lg transition-colors ${hogAction === "run" ? "bg-success text-white" : "bg-success/20 hover:bg-success/30 text-success"}`}
-                >
-                  Run
-                </button>
-                <button
-                  onClick={() => overrideFlag("hog-action", "sleep")}
-                  className={`py-2 text-xs font-medium rounded-lg transition-colors ${hogAction === "sleep" ? "bg-success text-white" : "bg-success/20 hover:bg-success/30 text-success"}`}
-                >
-                  Sleep
-                </button>
-                <button
-                  onClick={() => overrideFlag("hog-action", "swim")}
-                  className={`py-2 text-xs font-medium rounded-lg transition-colors ${hogAction === "swim" ? "bg-success text-white" : "bg-success/20 hover:bg-success/30 text-success"}`}
-                >
-                  Swim
-                </button>
-              </div>
-              <button
-                onClick={() => overrideFlag("hog-action", false)}
-                className="w-full py-2 text-xs font-medium rounded-lg transition-colors bg-success/20 hover:bg-success/30 text-success"
-              >
-                Disable
-              </button>
-            </div>
+            {HOG_FLAGS.map((flag) => (
+              <HogCard
+                key={flag.key}
+                flag={flag}
+                value={featureFlags[flag.key]}
+                loading={isInitialized && !flagsReady}
+                onPick={(value) => overrideFlag(flag.key, value)}
+              />
+            ))}
           </div>
         </section>
 
-        {/* ── Flags Applied to Current User ── */}
+        {/* ── Your flags ── */}
         <section>
           <div className="flex items-center gap-3 mb-4">
             <div className="w-1 h-6 bg-success rounded-full" />
-            <h2 className="text-lg font-semibold text-foreground">Flags Applied to You</h2>
-          </div>
-          <div className="bg-card border border-success/30 rounded-xl p-6">
-            <p className="text-muted text-xs mb-4">Feature flags currently active for your session.</p>
-            {activeFlags.length > 0 ? (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                {activeFlags.map(([key, value]) => {
-                  const isOverridden = key in flagOverrides;
-                  const valueLabel =
-                    typeof value === "string" ? ` = ${value}` : value === true ? " = true" : "";
-                  const tooltip = `${key}${valueLabel}${isOverridden ? " — Overridden value" : ""}`;
-                  return (
-                    <div
-                      key={key}
-                      title={tooltip}
-                      className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-mono min-w-0 ${
-                        isOverridden
-                          ? "bg-warning/10 border border-dashed border-warning/50 text-warning"
-                          : "bg-success/10 border border-success/20 text-success"
-                      }`}
-                    >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${isOverridden ? "bg-warning" : "bg-success"}`}
-                      />
-                      <span className="truncate">{key}</span>
-                      {typeof value === "string" && (
-                        <span className={`shrink-0 ml-auto ${isOverridden ? "text-warning/70" : "text-success/60"}`}>
-                          = {value}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-muted text-sm text-center py-4">No flags are currently active for your session.</p>
-            )}
-          </div>
-        </section>
-
-        {/* ── All Feature Flags on Project ── */}
-        <section>
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-1 h-6 bg-success rounded-full" />
-            <h2 className="text-lg font-semibold text-foreground">All Feature Flags on Project</h2>
+            <h2 className="text-lg font-semibold text-foreground">Your flags</h2>
           </div>
           <div className="bg-card border border-border rounded-xl p-6">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <p className="text-muted text-xs">
-                All feature flags from your PostHog project. Toggle them using client-side overrides.
+                The flags that are on for you. PostHog doesn&apos;t send the ones that are off. Changes here only affect this browser.
               </p>
               <div className="flex gap-2">
                 <button
@@ -333,15 +222,25 @@ export default function FlagsPage() {
                 </button>
               </div>
             </div>
-            {allFlags.length > 0 ? (
+            {allFlags.length > 0 && (
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={`Search ${allFlags.length} flags`}
+                aria-label="Search flags"
+                className="w-full mb-4 px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted text-sm"
+              />
+            )}
+            {shownFlags.length > 0 ? (
               <div className="space-y-2">
-                <div className="grid grid-cols-[1fr_7rem_6rem_5rem] items-center gap-4 px-4 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-muted">
+                <div className="hidden sm:grid sm:grid-cols-[1fr_7rem_6rem_5rem] items-center gap-4 px-4 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-muted">
                   <span>Flag</span>
                   <span className="text-center">Current value</span>
                   <span className="text-center">Action</span>
                   <span className="text-center">PostHog</span>
                 </div>
-                {allFlags.map(([key, value]) => {
+                {shownFlags.map(([key, value]) => {
                   const isOverridden = key in flagOverrides;
                   // A flag can carry a JSON payload in PostHog. It is a
                   // separate call from the flag value, so it needs showing.
@@ -355,8 +254,8 @@ export default function FlagsPage() {
                           : "bg-input-bg border border-border"
                       }`}
                     >
-                    <div className="grid grid-cols-[1fr_7rem_6rem_5rem] items-center gap-4 px-4 py-2.5">
-                      <code className="text-sm font-mono text-foreground truncate">{key}</code>
+                    <div className="grid grid-cols-3 sm:grid-cols-[1fr_7rem_6rem_5rem] items-center gap-x-4 gap-y-2 px-4 py-2.5">
+                      <code className="col-span-3 sm:col-span-1 text-sm font-mono text-foreground truncate" title={key}>{key}</code>
                       <span
                         title={
                           isOverridden
@@ -414,7 +313,7 @@ export default function FlagsPage() {
               </div>
             ) : (
               <p className="text-muted text-sm text-center py-4">
-                No feature flags loaded. Click &quot;Reload Flags&quot; to fetch them.
+                {allFlags.length > 0 ? "No flags match." : "No feature flags loaded. Press Reload Flags to fetch them."}
               </p>
             )}
           </div>
