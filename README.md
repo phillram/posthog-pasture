@@ -65,7 +65,7 @@ Each page is themed in its own colour so you can see at a glance which area you'
 
 ### Home
 
-Where you land after logging in, at `/dashboard`. It shows which project you're connected to, links to the tours and to every "Try it yourself" page, and lists the last few things you sent.
+Where you land after logging in, at `/dashboard`. It shows which project you're connected to, and links to the tours and to every "Try it yourself" page.
 
 ### Console
 
