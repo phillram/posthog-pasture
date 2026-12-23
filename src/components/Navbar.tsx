@@ -11,13 +11,6 @@ interface NavItem {
   label: string;
 }
 
-const SIMULATE: NavItem[] = [
-  { href: "/tours", label: "🎒 All tours" },
-  { href: "/tours/experiments", label: "🧪 Experiments" },
-  { href: "/tours/journeys", label: "🛤️ Journeys" },
-  { href: "/tours/replays", label: "🎬 Session replay" },
-];
-
 const TRY_IT: NavItem[] = [
   { href: "/identify", label: "👤 Identify" },
   { href: "/events", label: "📖 Events" },
@@ -31,9 +24,11 @@ function linkColor(active: boolean): string {
 }
 
 function NavLink({ item, onClick }: { item: NavItem; onClick?: () => void }) {
-  const active = usePathname() === item.href;
+  const pathname = usePathname();
+  const isPage = pathname === item.href;
+  const active = isPage || pathname.startsWith(`${item.href}/`);
   return (
-    <Link href={item.href} onClick={onClick} aria-current={active ? "page" : undefined} className={`${linkColor(active)} whitespace-nowrap transition-colors`}>
+    <Link href={item.href} onClick={onClick} aria-current={isPage ? "page" : active ? "true" : undefined} className={`${linkColor(active)} whitespace-nowrap transition-colors`}>
       {item.label}
     </Link>
   );
@@ -43,7 +38,7 @@ function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
-  const active = items.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+  const active = items.some((item) => pathname === item.href);
 
   useEffect(() => {
     if (!open) return;
@@ -89,7 +84,7 @@ export default function Navbar() {
         {isAuthenticated && (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
             <NavLink item={{ href: "/dashboard", label: "Dashboard" }} />
-            <NavGroup label="Simulate" items={SIMULATE} />
+            <NavLink item={{ href: "/tours", label: "Tours" }} />
             <NavGroup label="Try it yourself" items={TRY_IT} />
             <NavLink item={{ href: "/event-log", label: "Event log" }} />
             <NavLink item={{ href: "/config", label: "Config" }} />

@@ -4,6 +4,7 @@ import { usePosthog } from "@/contexts/PosthogContext";
 import HedgehogGif from "@/components/HedgehogGif";
 import ToastStack from "@/components/ToastStack";
 import { useToast } from "@/hooks/useToast";
+import { posthogAppUrl } from "@/lib/posthogApp";
 
 // ── Flag definitions ──
 // hog-spin:   Boolean flag. true = show spinning hedgehog, false = disabled.
@@ -73,7 +74,7 @@ export default function FlagsPage() {
 
   const allFlags = Object.entries(featureFlags).sort(([a], [b]) => a.localeCompare(b));
 
-  const posthogHost = config.apiHost.includes("eu.") ? "https://eu.posthog.com" : "https://us.posthog.com";
+  const posthogHost = posthogAppUrl(config.apiHost);
 
   // ── Render helpers for each flag card ──
 

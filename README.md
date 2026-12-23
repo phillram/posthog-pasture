@@ -107,7 +107,7 @@ If the flag list stays empty after a few seconds, an ad blocker or privacy exten
 
 ### Tours
 
-Guided wizards that each fill one part of PostHog with realistic data. Pick a tour to choose how the data looks, how many people it covers and when it happened, or send all of them with the default settings.
+Guided wizards that each fill one part of PostHog with realistic data. Pick a tour to choose how the data looks, how many people it covers and when it happened, or send all of them with the default settings. **Send all** leaves out session replay, because a replay has to be recorded in an open browser.
 
 | Tour | What it fills |
 | --- | --- |
@@ -171,9 +171,7 @@ Filter by type, search by name or properties, export with Copy JSON or Download 
 
 ## Navigation
 
-The menu has two groups:
-
-- **Simulate:** tours that send data as a crowd of made-up people. Your own session isn't touched.
+- **Tours:** send data as a crowd of made-up people. Your own session isn't touched. The Tours page lists every tour.
 - **Try it yourself:** Identify, Events, Errors, Flags and Surveys. These send data as you, through the PostHog SDK.
 
 Dashboard, Event log and Config sit beside them.

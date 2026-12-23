@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import HedgehogGif from "@/components/HedgehogGif";
 import { usePosthog } from "@/contexts/PosthogContext";
+import { describeSendError, useTourRunner } from "@/hooks/useTourRunner";
 import { SCENARIOS } from "@/lib/scenarios";
-import { runScenario } from "@/lib/scenarios/run";
 
 type RunStatus = { state: "waiting" | "running" | "sent" | "skipped" | "failed"; detail: string };
 
@@ -17,14 +17,27 @@ const STATUS_COLOR: Record<RunStatus["state"], string> = {
   failed: "text-error",
 };
 
-const EXTRA_TOURS = [
-  { href: "/tours/replays", emoji: "🎬", label: "Session replay", description: "Watch a visitor use the demo shop in this browser, and get a real recording of it." },
-];
+interface TourCardProps {
+  href: string;
+  emoji: string;
+  label: string;
+  description: string;
+  children?: ReactNode;
+}
 
-const CARD = "bg-card hover:bg-card-hover border border-cyan/30 rounded-xl p-5 transition-colors block";
+function TourCard({ href, emoji, label, description, children }: TourCardProps) {
+  return (
+    <Link href={href} className="bg-card hover:bg-card-hover border border-cyan/30 rounded-xl p-5 transition-colors block">
+      <h2 className="text-foreground font-semibold">{emoji} {label}</h2>
+      <p className="text-muted text-sm mt-1">{description}</p>
+      {children}
+    </Link>
+  );
+}
 
 export default function ToursPage() {
-  const { config, isInitialized } = usePosthog();
+  const { isInitialized } = usePosthog();
+  const runTour = useTourRunner();
   const [statuses, setStatuses] = useState<Record<string, RunStatus>>({});
   const [running, setRunning] = useState(false);
 
@@ -35,14 +48,9 @@ export default function ToursPage() {
     for (const scenario of SCENARIOS) {
       update(scenario.id, { state: "running", detail: "Starting" });
       try {
-        const result = await runScenario(scenario, {
-          target: config,
-          userCount: scenario.defaultUsers,
-          timingMode: "1d",
-          siteUrl: window.location.origin,
-          source: "tour",
-          onProgress: (_, label) => update(scenario.id, { state: "running", detail: label }),
-        });
+        const result = await runTour(scenario, { userCount: scenario.defaultUsers, timingMode: "1d" }, (_, label) =>
+          update(scenario.id, { state: "running", detail: label })
+        );
         const records = result.telemetry ? result.telemetry.logs + result.telemetry.spans + result.telemetry.metrics : 0;
         update(
           scenario.id,
@@ -51,7 +59,7 @@ export default function ToursPage() {
             : { state: "sent", detail: records ? `Sent ${records} logs, spans and data points` : `Sent ${result.totalEvents} events` }
         );
       } catch (err) {
-        update(scenario.id, { state: "failed", detail: (err as Error).message });
+        update(scenario.id, { state: "failed", detail: describeSendError(err) });
       }
     }
     setRunning(false);
@@ -78,23 +86,14 @@ export default function ToursPage() {
         {SCENARIOS.map((scenario) => {
           const status = statuses[scenario.id];
           return (
-            <Link key={scenario.id} href={`/tours/${scenario.id}`} className={CARD}>
-              <h2 className="text-foreground font-semibold">{scenario.emoji} {scenario.label}</h2>
-              <p className="text-muted text-sm mt-1">{scenario.description}</p>
+            <TourCard key={scenario.id} href={`/tours/${scenario.id}`} emoji={scenario.emoji} label={scenario.label} description={scenario.description}>
               {status && <p role="status" className={`text-xs mt-3 ${STATUS_COLOR[status.state]}`}>{status.detail}</p>}
-            </Link>
+            </TourCard>
           );
         })}
-      </div>
-
-      <h2 className="text-lg font-semibold text-foreground">Tours with their own page</h2>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {EXTRA_TOURS.map((tour) => (
-          <Link key={tour.href} href={tour.href} className={CARD}>
-            <h3 className="text-foreground font-semibold">{tour.emoji} {tour.label}</h3>
-            <p className="text-muted text-sm mt-1">{tour.description}</p>
-          </Link>
-        ))}
+        <TourCard href="/tours/replays" emoji="🎬" label="Session replay" description="Watch a visitor use the demo shop, and get a real recording of it.">
+          <p className="text-muted text-xs mt-3">Records in this browser, so Send all leaves it out.</p>
+        </TourCard>
       </div>
     </main>
   );

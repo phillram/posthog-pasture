@@ -4,6 +4,7 @@
 // regardless of which page generated them — same username scheme, same
 // profile shape, same country pool.
 
+import { posthogAppUrl } from "./posthogApp";
 
 // ── Username generation ──────────────────────────────────────────────────────
 
@@ -280,11 +281,10 @@ export function buildPersonProps(
  * the data a run generated.
  */
 export function simulatedPersonsUrl(apiHost: string): string {
-  const appHost = apiHost.includes("eu.") ? "https://eu.posthog.com" : "https://us.posthog.com";
   const filter = {
     properties: [{ key: "pasture_tour", value: ["true"], operator: "exact", type: "person" }],
   };
-  return `${appHost}/persons?filters=${encodeURIComponent(JSON.stringify(filter))}`;
+  return `${posthogAppUrl(apiHost)}/persons?filters=${encodeURIComponent(JSON.stringify(filter))}`;
 }
 
 // ── Feature flag properties ──────────────────────────────────────────────────
