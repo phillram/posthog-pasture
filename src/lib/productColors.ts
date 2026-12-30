@@ -23,6 +23,7 @@ export const PRODUCT_COLORS = {
   experiments: "#eab308",
   "early-access": "#a4b999",
   "product-tours": "#03fb48",
+  support: "#87e187",
   telemetry: "#2bfdf4",
   ai: "#da2ffc",
   mcp: "#cb89fa",

@@ -42,7 +42,7 @@ export default function Shop() {
   const [ordered, setOrdered] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [feedback, setFeedback] = useState("");
-  const [feedbackSent, setFeedbackSent] = useState(false);
+  const [feedbackSent, setFeedbackSent] = useState<"" | "message" | "ticket">("");
   const [playState, setPlayState] = useState<PlayState>("idle");
   const cursorRef = useRef<HTMLDivElement>(null);
   const startedRef = useRef(false);
@@ -121,6 +121,20 @@ export default function Shop() {
     posthog.capture("pasture_purchase", { item: cart.join(","), items: cart.length, price, currency: "USD", $revenue: price });
     setOrdered(true);
     setCart([]);
+  };
+
+  const sendFeedback = async () => {
+    const message = feedback.trim();
+    posthog.capture("pasture_form_submitted", { form_name: "shop_help" });
+    setFeedback("");
+    setFeedbackSent("message");
+    if (!message || !posthog.conversations.isAvailable()) return;
+    try {
+      const ticket = await posthog.conversations.sendMessage(message, { name: buyer.name || undefined, email: buyer.email || undefined }, true);
+      if (ticket) setFeedbackSent("ticket");
+    } catch (err) {
+      console.error("[shop] support ticket failed:", (err as Error).message);
+    }
   };
 
   if (!config.apiKey) {
@@ -228,8 +242,8 @@ export default function Shop() {
               </div>
             ))}
             <textarea data-attr="shop-feedback" aria-label="Your message" placeholder="Tell us what went wrong" value={feedback} onChange={(e) => setFeedback(e.target.value)} className={FIELD} rows={3} />
-            <button data-attr="shop-send-feedback" onClick={() => { posthog.capture("pasture_form_submitted", { form_name: "shop_help" }); setFeedbackSent(true); setFeedback(""); }} className={BUTTON}>Send</button>
-            {feedbackSent && <p className="text-success text-sm">Thanks, we got it.</p>}
+            <button data-attr="shop-send-feedback" onClick={sendFeedback} className={BUTTON}>Send</button>
+            {feedbackSent && <p className="text-success text-sm">{feedbackSent === "ticket" ? "Thanks, we opened a support ticket for you." : "Thanks, we got it."}</p>}
           </div>
         )}
       </main>

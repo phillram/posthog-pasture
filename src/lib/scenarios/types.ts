@@ -65,6 +65,8 @@ export interface RemoteConfig {
   surveys: RemoteSurvey[];
   tours: RemoteTour[];
   earlyAccessFeatures: RemoteEarlyAccessFeature[];
+  /** Lets a visitor open a support ticket. Null when the project has support turned off. */
+  supportToken: string | null;
 }
 
 export interface ScenarioContext {
@@ -89,6 +91,18 @@ export interface OtlpPayload {
   counts: { logs: number; spans: number; metrics: number };
 }
 
+export interface SupportTicket {
+  distinctId: string;
+  /** Who may add to the ticket. PostHog gives each visitor's browser its own. */
+  widgetSessionId: string;
+  sessionId: string;
+  name: string;
+  email: string;
+  url: string;
+  /** The first opens the ticket. The rest are added to it in order. */
+  messages: string[];
+}
+
 /** A table for the results page. */
 export interface ResultTable {
   title: string;
@@ -100,6 +114,7 @@ export interface ScenarioOutput {
   events: CaptureEvent[];
   tables?: ResultTable[];
   otlp?: OtlpPayload;
+  support?: { token: string; tickets: SupportTicket[] };
   /** Set when the project lacks something this scenario needs. */
   skipped?: string;
 }

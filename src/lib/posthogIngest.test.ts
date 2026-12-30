@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BATCH_CHUNK_SIZE, BatchSendError, readFlagValues, sendEventBatch } from "./posthogIngest";
+import { BATCH_CHUNK_SIZE, BatchSendError, readFlagValues, sendEventBatch, sendSupportTicket } from "./posthogIngest";
 
 const TARGET = { apiKey: "phc_test", apiHost: "https://us.i.posthog.com" };
 
@@ -91,5 +91,15 @@ describe("sendEventBatch", () => {
     await sendEventBatch([{ event: "a" }], { ...TARGET, apiHost: "https://proxy.example.com/" });
 
     expect(urls[0]).toBe("https://proxy.example.com/batch/");
+  });
+});
+
+describe("sendSupportTicket", () => {
+  it("adds later messages to the ticket the first one opened", async () => {
+    const { calls } = stubFetch(() => Response.json({ ticket_id: "t1" }));
+    const ticket = { distinctId: "u", widgetSessionId: "w", sessionId: "s", name: "U", email: "u@pasture.test", url: "https://shop.test/shop/help", messages: ["one", "two"] };
+    await sendSupportTicket(ticket, "support-token", TARGET);
+    const bodies = calls.map((c) => JSON.parse(c.body as string));
+    expect(bodies.map((b) => [b.message, b.ticket_id])).toEqual([["one", undefined], ["two", "t1"]]);
   });
 });

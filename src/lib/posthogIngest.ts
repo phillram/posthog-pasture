@@ -1,6 +1,8 @@
 // One place for the two PostHog HTTP calls that every simulated-data runner
 // makes: read each user's flags, then send the events.
 
+import type { SupportTicket } from "./scenarios/types";
+
 /** A flag value as PostHog reports it: true/false, or a variant name. */
 export type FlagValue = boolean | string;
 
@@ -170,6 +172,31 @@ export async function sendOtlp(
   if (!res.ok) {
     const text = await res.text().catch(() => "");
     throw new Error(`PostHog returned HTTP ${res.status} for ${signal}${text ? `: ${text.slice(0, 200)}` : ""}`);
+  }
+}
+
+/** Open a support ticket the way posthog-js does, then add the customer's later messages to it. */
+export async function sendSupportTicket(ticket: SupportTicket, supportToken: string, target: PosthogTarget): Promise<void> {
+  let ticketId: string | undefined;
+  for (const message of ticket.messages) {
+    const res = await fetch(`${normalizeHost(target.apiHost)}/api/conversations/v1/widget/message`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Conversations-Token": supportToken },
+      body: JSON.stringify({
+        widget_session_id: ticket.widgetSessionId,
+        distinct_id: ticket.distinctId,
+        message,
+        traits: { name: ticket.name, email: ticket.email },
+        session_id: ticket.sessionId,
+        session_context: { current_url: ticket.url },
+        ...(ticketId ? { ticket_id: ticketId } : {}),
+      }),
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      throw new Error(`PostHog returned HTTP ${res.status} for a support ticket${text ? `: ${text.slice(0, 200)}` : ""}`);
+    }
+    ticketId ??= ((await res.json()) as { ticket_id: string }).ticket_id;
   }
 }
 
