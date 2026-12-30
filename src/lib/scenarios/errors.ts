@@ -1,5 +1,5 @@
 import { chance, pick, pickWeighted } from "../random";
-import { Session, randomDevice, webProps } from "./session";
+import { Session, anonymousVisitor, randomDevice, webProps } from "./session";
 import type { Scenario } from "./types";
 
 type Frame = { fn: string; file: string; line: number; inApp?: boolean; context?: string };
@@ -79,12 +79,15 @@ export const errors: Scenario = {
     const events = ctx.users.flatMap((user, index) => {
       const crash = ctx.options.spike ? CRASHES[0][0] : pickWeighted(CRASHES);
       const isWeb = crash.platform === "web:javascript";
+      // Errors hit people who aren't logged in too, but only in a browser.
+      const visitor = isWeb && chance(50) ? anonymousVisitor() : undefined;
       const common = {
         ...(isWeb ? { ...randomDevice(), ...webProps(ctx.siteUrl, crash.path ?? "/shop", "Hedgehog shop") } : {}),
         $lib: LIBS[crash.platform],
         release,
+        ...visitor?.common,
       };
-      const session = new Session(ctx, user, { index, common });
+      const session = new Session(ctx, user, { index, ...visitor, common });
       if (isWeb) session.add("$pageview");
 
       const times = chance(Number(ctx.options.repeatPct)) ? 3 : 1;
