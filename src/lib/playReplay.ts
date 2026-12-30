@@ -1,4 +1,4 @@
-import { fillText, newReplayVisitor, type ReplayScript, type ReplayStep } from "./replayScripts";
+import { newReplayVisitor, type ReplayScript, type ReplayStep } from "./replayScripts";
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -23,7 +23,6 @@ export async function playReplay(
   moveCursor: (x: number, y: number) => void,
   isCancelled: () => boolean
 ): Promise<void> {
-  const visitor = newReplayVisitor();
   let cursor = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 
   const glideTo = async (element: HTMLElement) => {
@@ -80,9 +79,8 @@ export async function playReplay(
         const prototype = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
         // React ignores a plain `input.value = x`, so go through the native setter.
         const setValue = Object.getOwnPropertyDescriptor(prototype, "value")!.set!;
-        const text = fillText(step.text, visitor);
-        for (let i = 1; i <= text.length; i++) {
-          setValue.call(input, text.slice(0, i));
+        for (let i = 1; i <= step.text.length; i++) {
+          setValue.call(input, step.text.slice(0, i));
           input.dispatchEvent(new Event("input", { bubbles: true }));
           await wait(45);
         }
@@ -90,7 +88,7 @@ export async function playReplay(
     }
   };
 
-  for (const step of script.steps) {
+  for (const step of script.steps(newReplayVisitor())) {
     if (isCancelled()) return;
     await run(step);
   }
