@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePosthog } from "@/contexts/PosthogContext";
 
-const BUTTON = "py-2 px-4 bg-cyan/10 hover:bg-cyan/20 text-cyan border border-cyan/30 rounded-lg text-sm transition-colors";
+const BUTTON = "py-2 px-4 bg-product/10 hover:bg-product/20 text-product border border-product/30 rounded-lg text-sm transition-colors";
 
 export default function RecordYourself() {
   const { isRecording, startSessionRecording, stopSessionRecording, getSessionReplayUrl } = usePosthog();
@@ -17,7 +17,7 @@ export default function RecordYourself() {
   };
 
   return (
-    <section className="bg-card border border-cyan/30 rounded-xl p-6 space-y-4">
+    <section className="bg-card border border-product/30 rounded-xl p-6 space-y-4">
       <div>
         <h2 className="text-foreground font-semibold">Record yourself</h2>
         <p className="text-muted text-sm mt-1">

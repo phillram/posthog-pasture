@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/useToast";
 import NotConnectedNotice from "@/components/NotConnectedNotice";
 import HedgehogGif from "@/components/HedgehogGif";
 import QuickEvents from "@/components/QuickEvents";
+import { productStyle, type Product } from "@/lib/productColors";
 
 interface EventTypeInfo {
   category: string;
@@ -243,17 +244,17 @@ const eventTypes: EventTypeInfo[] = [
   },
 ];
 
-const categoryColors: Record<string, string> = {
-  "Custom Events": "border-primary/30",
-  "Page & Screen Events": "border-primary/30",
-  Identification: "border-accent/30",
-  "Person Properties": "border-accent/30",
-  Groups: "border-accent/30",
-  "Super Properties": "border-primary/30",
-  "Errors & Exceptions": "border-error/30",
-  "Feature Flags": "border-success/30",
-  "Session Recording": "border-primary/30",
-  "Opt In / Opt Out": "border-muted/30",
+/** Categories left out, such as opting out, belong to no product. */
+const CATEGORY_PRODUCTS: Record<string, Product> = {
+  "Custom Events": "events",
+  "Page & Screen Events": "events",
+  Identification: "identify",
+  "Person Properties": "identify",
+  Groups: "identify",
+  "Super Properties": "events",
+  "Errors & Exceptions": "errors",
+  "Feature Flags": "flags",
+  "Session Recording": "replays",
 };
 
 export default function EventsPage() {
@@ -354,7 +355,7 @@ export default function EventsPage() {
         {/* ── Event Tracking ── */}
         <section>
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-1 h-6 bg-primary rounded-full" />
+            <div className="w-1 h-6 bg-product rounded-full" />
             <h2 className="text-lg font-semibold text-foreground">Event Tracking</h2>
           </div>
           <QuickEvents showToast={showToast} />
@@ -369,18 +370,18 @@ export default function EventsPage() {
                   value={customEventName}
                   onChange={(e) => setCustomEventName(e.target.value)}
                   placeholder="event_name"
-                  className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary text-sm font-mono"
+                  className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-product text-sm font-mono"
                 />
                 <textarea
                   value={customEventProps}
                   onChange={(e) => setCustomEventProps(e.target.value)}
                   placeholder='{"key": "value"}'
                   rows={3}
-                  className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary text-sm font-mono"
+                  className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-product text-sm font-mono"
                 />
                 <button
                   onClick={handleCustomEvent}
-                  className="w-full py-2.5 px-4 bg-primary hover:bg-primary-hover text-white font-medium rounded-lg transition-colors text-sm"
+                  className="w-full py-2.5 px-4 bg-product hover:bg-product-hover text-black font-medium rounded-lg transition-colors text-sm"
                 >
                   Capture Event
                 </button>
@@ -396,11 +397,11 @@ export default function EventsPage() {
                   value={superProps}
                   onChange={(e) => setSuperProps(e.target.value)}
                   rows={2}
-                  className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary text-sm font-mono"
+                  className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-product text-sm font-mono"
                 />
                 <button
                   onClick={handleSuperProps}
-                  className="w-full py-2.5 px-4 bg-primary hover:bg-primary-hover text-white font-medium rounded-lg transition-colors text-sm"
+                  className="w-full py-2.5 px-4 bg-product hover:bg-product-hover text-black font-medium rounded-lg transition-colors text-sm"
                 >
                   Register Super Properties
                 </button>
@@ -436,7 +437,7 @@ export default function EventsPage() {
                     onChange={(e) => setSessionProps(e.target.value)}
                     rows={2}
                     aria-label="Session properties"
-                    className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary text-sm font-mono"
+                    className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-product text-sm font-mono"
                   />
                   <button
                     onClick={() => {
@@ -450,7 +451,7 @@ export default function EventsPage() {
                       registerForSession(parsed);
                       showToast("Session properties registered");
                     }}
-                    className="w-full py-2.5 px-4 bg-primary/15 hover:bg-primary/25 text-primary font-medium rounded-lg transition-colors text-sm"
+                    className="w-full py-2.5 px-4 bg-product/15 hover:bg-product/25 text-product font-medium rounded-lg transition-colors text-sm"
                   >
                     Register For This Session
                   </button>
@@ -492,7 +493,7 @@ export default function EventsPage() {
                     addLog({ type: "config", name: "Active Super Properties Viewed", properties: userProps });
                     showToast(`${Object.keys(userProps).length} super properties found`);
                   }}
-                  className="w-full py-2.5 px-4 bg-primary/20 hover:bg-primary/30 text-primary font-medium rounded-lg transition-colors text-sm"
+                  className="w-full py-2.5 px-4 bg-product/20 hover:bg-product/30 text-product font-medium rounded-lg transition-colors text-sm"
                 >
                   Show Active Super Properties
                 </button>
@@ -524,7 +525,7 @@ export default function EventsPage() {
         {/* ── Event Reference ── */}
         <div className="pt-2">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-1 h-6 bg-primary rounded-full" />
+            <div className="w-1 h-6 bg-product rounded-full" />
             <h2 className="text-lg font-semibold text-foreground">Event Reference</h2>
           </div>
           <p className="text-muted text-sm mb-4">
@@ -538,7 +539,8 @@ export default function EventsPage() {
         {eventTypes.map((category) => (
           <details
             key={category.category}
-            className={`group bg-card border-l-4 ${categoryColors[category.category] || "border-border"} border border-border rounded-xl overflow-hidden`}
+            style={productStyle(CATEGORY_PRODUCTS[category.category])}
+            className={`group bg-card border border-border border-l-4 ${CATEGORY_PRODUCTS[category.category] ? "border-l-product" : "border-l-muted"} rounded-xl overflow-hidden`}
           >
             <summary className="flex items-center justify-between cursor-pointer select-none p-6 hover:bg-input-bg/40 transition-colors list-none">
               <div className="flex items-center gap-3">
@@ -555,7 +557,7 @@ export default function EventsPage() {
                 <div key={event.name} className="border-b border-border/50 pb-5 last:border-0 last:pb-0">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1">
-                      <h3 className="text-sm font-semibold text-primary font-mono">{event.name}</h3>
+                      <h3 className="text-sm font-semibold text-product font-mono">{event.name}</h3>
                       <p className="text-sm text-muted mt-1">{event.description}</p>
                     </div>
                     {(event.fireAs || event.fireAction) && (
@@ -566,7 +568,7 @@ export default function EventsPage() {
                             ? `Sends an event named ${event.fireAs}`
                             : "Calls the SDK method with demo values"
                         }
-                        className="shrink-0 py-1.5 px-4 bg-primary/20 hover:bg-primary/30 text-primary font-medium rounded-lg transition-colors text-xs"
+                        className="shrink-0 py-1.5 px-4 bg-product/20 hover:bg-product/30 text-product font-medium rounded-lg transition-colors text-xs"
                       >
                         Fire Event
                       </button>

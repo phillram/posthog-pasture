@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePosthog } from "@/contexts/PosthogContext";
+import { productForPath, productStyle } from "@/lib/productColors";
 import { TRY_PAGES } from "@/lib/tryPages";
 
 interface NavItem {
@@ -22,8 +23,10 @@ function NavLink({ item, onClick }: { item: NavItem; onClick?: () => void }) {
   const pathname = usePathname();
   const isPage = pathname === item.href;
   const active = isPage || pathname.startsWith(`${item.href}/`);
+  const product = productForPath(item.href);
+  const color = product ? (active ? "text-product" : "text-muted hover:text-product") : linkColor(active);
   return (
-    <Link href={item.href} onClick={onClick} aria-current={isPage ? "page" : active ? "true" : undefined} className={`${linkColor(active)} whitespace-nowrap transition-colors`}>
+    <Link href={item.href} onClick={onClick} aria-current={isPage ? "page" : active ? "true" : undefined} style={productStyle(product)} className={`${color} whitespace-nowrap transition-colors`}>
       {item.label}
     </Link>
   );

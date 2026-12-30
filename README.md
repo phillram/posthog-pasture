@@ -61,7 +61,7 @@ Then log in with any username + password `test`, continue as a guest, or registe
 
 ## Pages
 
-Each page is themed in its own colour so you can see at a glance which area you're in: Identify purple, Events orange, Errors red, Flags green, Tours cyan, Surveys pink, Console cyan. The Event Log uses the same palette so each entry's badge matches the area it came from.
+Each PostHog product has its own colour, used on its menu link, cards, page and tour, so you can see at a glance which area you're in. A page and a tour about the same product share a colour, such as Errors and Error tracking. The Event Log uses the same colours, so each entry's badge matches the product it came from. The colours are set in `src/lib/productColors.ts`, and a test checks that every tour has one and that they stay easy to tell apart.
 
 ### Home
 

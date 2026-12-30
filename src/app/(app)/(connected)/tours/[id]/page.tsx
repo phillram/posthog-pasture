@@ -12,20 +12,20 @@ import type { OptionValue, ResultTable, Scenario, ScenarioOption } from "@/lib/s
 import { simulatedPersonsUrl } from "@/lib/simulatedUsers";
 import { TIMING_MODES, type TimingMode } from "@/lib/timing";
 
-const PRIMARY = "py-2.5 px-5 bg-cyan hover:bg-cyan-hover text-black font-semibold rounded-lg text-sm transition-colors disabled:opacity-50";
-const SECONDARY = "py-2.5 px-5 bg-cyan/10 hover:bg-cyan/20 text-cyan border border-cyan/30 rounded-lg text-sm transition-colors";
-const SELECT = "max-w-full px-3 py-2 bg-input-bg border border-cyan/30 rounded-lg text-foreground text-sm";
-const PANEL = "bg-card border border-cyan/30 rounded-xl p-6";
+const PRIMARY = "py-2.5 px-5 bg-product hover:bg-product-hover text-black font-semibold rounded-lg text-sm transition-colors disabled:opacity-50";
+const SECONDARY = "py-2.5 px-5 bg-product/10 hover:bg-product/20 text-product border border-product/30 rounded-lg text-sm transition-colors";
+const SELECT = "max-w-full px-3 py-2 bg-input-bg border border-product/30 rounded-lg text-foreground text-sm";
+const PANEL = "bg-card border border-product/30 rounded-xl p-6";
 
 function chip(active: boolean): string {
-  return `px-3 py-2 rounded-lg text-sm border transition-colors ${active ? "bg-cyan border-cyan text-black font-semibold" : "bg-cyan/10 border-cyan/30 text-cyan hover:bg-cyan/20"}`;
+  return `px-3 py-2 rounded-lg text-sm border transition-colors ${active ? "bg-product border-product text-black font-semibold" : "bg-product/10 border-product/30 text-product hover:bg-product/20"}`;
 }
 
 function NumberField(props: { id: string; value: number; min: number; max: number; unit?: string; presets: number[]; onChange: (n: number) => void }) {
   const { id, value, min, max, unit, presets, onChange } = props;
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      <input id={id} type="number" min={min} max={max} value={value} onChange={(e) => { const n = parseInt(e.target.value, 10); onChange(Math.max(min, Math.min(max, Number.isNaN(n) ? min : n))); }} className="w-24 px-3 py-2 bg-input-bg border border-cyan/30 rounded-lg text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-cyan" />
+      <input id={id} type="number" min={min} max={max} value={value} onChange={(e) => { const n = parseInt(e.target.value, 10); onChange(Math.max(min, Math.min(max, Number.isNaN(n) ? min : n))); }} className="w-24 px-3 py-2 bg-input-bg border border-product/30 rounded-lg text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-product" />
       {unit && <span className="text-muted text-sm mr-2">{unit}</span>}
       {presets.map((n) => (
         <button key={n} type="button" onClick={() => onChange(n)} className={chip(value === n)}>{n}</button>
@@ -81,7 +81,7 @@ function OptionField({ option, value, onChange }: { option: ScenarioOption; valu
           {option.choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
         </select>
       )}
-      {option.type === "toggle" && <input id={id} type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} className="w-5 h-5 accent-cyan" />}
+      {option.type === "toggle" && <input id={id} type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} className="w-5 h-5 accent-product" />}
       {option.type === "multi" && <MultiField option={option} value={value as string[]} onChange={onChange} />}
       {option.type === "flag" && <FlagField id={id} option={option} value={String(value)} onChange={onChange} />}
     </div>
@@ -133,7 +133,7 @@ function Results({ scenario, result, appHost, personsUrl }: { scenario: Scenario
           {rows.map(([name, count]) => (
             <li key={name} className="text-sm">
               <div className="flex justify-between text-foreground"><span className="font-mono text-xs">{name}</span><span>{count.toLocaleString()}</span></div>
-              <div className="h-1.5 bg-input-bg rounded-full mt-1"><div className="h-full bg-cyan rounded-full" style={{ width: `${(count / most) * 100}%` }} /></div>
+              <div className="h-1.5 bg-input-bg rounded-full mt-1"><div className="h-full bg-product rounded-full" style={{ width: `${(count / most) * 100}%` }} /></div>
             </li>
           ))}
         </ul>
@@ -152,7 +152,7 @@ function Results({ scenario, result, appHost, personsUrl }: { scenario: Scenario
           <h2 className="text-foreground font-semibold mb-3">One example of each event</h2>
           {result.samples.map((event) => (
             <details key={event.event} className="border-t border-border py-2">
-              <summary className="cursor-pointer text-cyan text-sm font-mono">{event.event}</summary>
+              <summary className="cursor-pointer text-product text-sm font-mono">{event.event}</summary>
               <pre className="text-xs text-foreground/80 bg-input-bg rounded-lg p-3 mt-2 overflow-x-auto max-h-80">{JSON.stringify(event, null, 2)}</pre>
             </details>
           ))}
@@ -200,7 +200,7 @@ function TourForm({ scenario }: { scenario: Scenario }) {
   return (
     <main className="max-w-5xl mx-auto p-6 space-y-6">
       <div>
-        <Link href="/tours" className="text-cyan text-sm">← Tours</Link>
+        <Link href="/tours" className="text-product text-sm">← Tours</Link>
         <h1 className="text-2xl font-bold text-foreground mt-2">{scenario.emoji} {scenario.label}</h1>
         <p className="text-muted text-sm">{scenario.description}</p>
       </div>
@@ -260,7 +260,7 @@ function TourForm({ scenario }: { scenario: Scenario }) {
           {progress && (
             <div role="status" className="space-y-2">
               <div className="flex justify-between text-xs text-foreground"><span>{progress.label}</span><span>{progress.percent}%</span></div>
-              <div className="h-2 bg-input-bg rounded-full overflow-hidden"><div className="h-full bg-cyan transition-all" style={{ width: `${progress.percent}%` }} /></div>
+              <div className="h-2 bg-input-bg rounded-full overflow-hidden"><div className="h-full bg-product transition-all" style={{ width: `${progress.percent}%` }} /></div>
             </div>
           )}
           {error && <p role="alert" className="text-error text-sm">Couldn&apos;t send everything. {error}</p>}
@@ -280,6 +280,6 @@ export default function TourPage() {
   const scenario = findScenario(useParams<{ id: string }>().id);
   if (scenario) return <TourForm key={scenario.id} scenario={scenario} />;
   return (
-    <main className="max-w-3xl mx-auto p-6 text-foreground">There&apos;s no tour here. <Link href="/tours" className="text-cyan underline">See all tours</Link></main>
+    <main className="max-w-3xl mx-auto p-6 text-foreground">There&apos;s no tour here. <Link href="/tours" className="text-product underline">See all tours</Link></main>
   );
 }

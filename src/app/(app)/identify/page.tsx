@@ -223,7 +223,7 @@ export default function IdentifyPage() {
         <section>
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
-              <div className="w-1 h-6 bg-accent rounded-full" />
+              <div className="w-1 h-6 bg-product rounded-full" />
               <h2 className="text-lg font-semibold text-foreground">Your PostHog Profile</h2>
             </div>
             <button
@@ -232,7 +232,7 @@ export default function IdentifyPage() {
                 showToast("Profile refreshed", "info");
               }}
               disabled={!isInitialized}
-              className="py-2 px-4 bg-accent/20 hover:bg-accent/30 text-accent font-medium rounded-lg transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              className="py-2 px-4 bg-product/20 hover:bg-product/30 text-product font-medium rounded-lg transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
               title="Re-read identity, groups, and stored properties from posthog-js"
             >
               ↻ Refresh
@@ -261,7 +261,7 @@ export default function IdentifyPage() {
                       Status
                     </p>
                     <p
-                      className={`text-sm font-medium ${profile.isIdentified ? "text-accent" : "text-muted"}`}
+                      className={`text-sm font-medium ${profile.isIdentified ? "text-product" : "text-muted"}`}
                     >
                       {profile.isIdentified ? "Identified" : "Anonymous"}
                     </p>
@@ -302,7 +302,7 @@ export default function IdentifyPage() {
 
         <section>
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-1 h-6 bg-accent rounded-full" />
+            <div className="w-1 h-6 bg-product rounded-full" />
             <h2 className="text-lg font-semibold text-foreground">People & Groups</h2>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -319,12 +319,12 @@ export default function IdentifyPage() {
                   value={identifyId}
                   onChange={(e) => setIdentifyId(e.target.value)}
                   placeholder="hoglet"
-                  className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent text-sm font-mono"
+                  className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-product text-sm font-mono"
                 />
                 <div className="flex gap-2">
                   <button
                     onClick={handleIdentify}
-                    className="flex-1 py-2.5 bg-accent hover:bg-accent-hover text-white font-medium rounded-lg transition-colors text-sm"
+                    className="flex-1 py-2.5 bg-product hover:bg-product-hover text-black font-medium rounded-lg transition-colors text-sm"
                   >
                     Identify
                   </button>
@@ -351,25 +351,25 @@ export default function IdentifyPage() {
                     value={groupType}
                     onChange={(e) => setGroupType(e.target.value)}
                     placeholder="Group type"
-                    className="px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent text-sm font-mono"
+                    className="px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-product text-sm font-mono"
                   />
                   <input
                     type="text"
                     value={groupKey}
                     onChange={(e) => setGroupKey(e.target.value)}
                     placeholder="sunny_meadow"
-                    className="px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent text-sm font-mono"
+                    className="px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-product text-sm font-mono"
                   />
                 </div>
                 <button
                   onClick={handleGroupIdentify}
-                  className="w-full py-2.5 px-4 bg-accent hover:bg-accent-hover text-white font-medium rounded-lg transition-colors text-sm"
+                  className="w-full py-2.5 px-4 bg-product hover:bg-product-hover text-black font-medium rounded-lg transition-colors text-sm"
                 >
                   Group Identify
                 </button>
                 <button
                   onClick={handleResetGroups}
-                  className="w-full py-2.5 px-4 bg-accent/15 hover:bg-accent/25 text-accent font-medium rounded-lg transition-colors text-sm"
+                  className="w-full py-2.5 px-4 bg-product/15 hover:bg-product/25 text-product font-medium rounded-lg transition-colors text-sm"
                 >
                   Reset Groups
                 </button>
@@ -408,11 +408,11 @@ export default function IdentifyPage() {
                   value={personProps}
                   onChange={(e) => setPersonProps(e.target.value)}
                   rows={6}
-                  className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent text-sm font-mono"
+                  className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-product text-sm font-mono"
                 />
                 <button
                   onClick={handlePersonProps}
-                  className="w-full py-2.5 bg-accent hover:bg-accent-hover text-white font-medium rounded-lg transition-colors text-sm"
+                  className="w-full py-2.5 bg-product hover:bg-product-hover text-black font-medium rounded-lg transition-colors text-sm"
                 >
                   Set Person Properties
                 </button>
@@ -427,7 +427,7 @@ export default function IdentifyPage() {
                       value={propsToUnset}
                       onChange={(e) => setPropsToUnset(e.target.value)}
                       placeholder="favorite_hedgehog, spines"
-                      className="flex-1 min-w-0 px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent text-sm font-mono"
+                      className="flex-1 min-w-0 px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-product text-sm font-mono"
                     />
                     <button
                       onClick={handleUnsetProps}
@@ -454,11 +454,11 @@ export default function IdentifyPage() {
                   onChange={(e) => setFlagProps(e.target.value)}
                   rows={4}
                   aria-label="Properties for flag evaluation"
-                  className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent text-sm font-mono"
+                  className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-product text-sm font-mono"
                 />
                 <button
                   onClick={handleFlagProps}
-                  className="w-full py-2.5 bg-accent/15 hover:bg-accent/25 text-accent font-medium rounded-lg transition-colors text-sm"
+                  className="w-full py-2.5 bg-product/15 hover:bg-product/25 text-product font-medium rounded-lg transition-colors text-sm"
                 >
                   Set & Reload Flags
                 </button>

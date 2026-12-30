@@ -107,10 +107,10 @@ export default function ErrorsPage() {
 
         <section>
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-1 h-6 bg-error rounded-full" />
+            <div className="w-1 h-6 bg-product rounded-full" />
             <h2 className="text-lg font-semibold text-foreground">Custom Exception</h2>
           </div>
-          <div className="bg-card border border-error/30 rounded-xl p-6">
+          <div className="bg-card border border-product/30 rounded-xl p-6">
             <div className="flex items-center justify-between mb-3">
               <div>
                 <h3 className="text-base font-semibold text-foreground">Build a $exception event</h3>
@@ -120,7 +120,7 @@ export default function ErrorsPage() {
               </div>
               <button
                 onClick={triggerError}
-                className="py-2.5 px-4 bg-error/20 hover:bg-error/30 text-error font-medium rounded-lg transition-colors text-sm"
+                className="py-2.5 px-4 bg-product/20 hover:bg-product/30 text-product font-medium rounded-lg transition-colors text-sm"
               >
                 Quick Trigger Error
               </button>
@@ -131,7 +131,7 @@ export default function ErrorsPage() {
                 value={exceptionMessage}
                 onChange={(e) => setExceptionMessage(e.target.value)}
                 placeholder="Cannot read properties of undefined (reading 'spikes')"
-                className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-error text-sm font-mono"
+                className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-product text-sm font-mono"
               />
               <div className="grid grid-cols-2 gap-2">
                 <div>
@@ -160,7 +160,7 @@ export default function ErrorsPage() {
                     value={exceptionLineNo}
                     onChange={(e) => setExceptionLineNo(e.target.value)}
                     placeholder="42"
-                    className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-error text-sm font-mono"
+                    className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-product text-sm font-mono"
                   />
                 </div>
               </div>
@@ -171,16 +171,16 @@ export default function ErrorsPage() {
                   value={exceptionSource}
                   onChange={(e) => setExceptionSource(e.target.value)}
                   placeholder="components/HedgehogBurrow.tsx"
-                  className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-error text-sm font-mono"
+                  className="w-full px-4 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-product text-sm font-mono"
                 />
               </div>
               <div className="flex items-center gap-2">
-                <Toggle checked={throwReal} onChange={setThrowReal} label="Throw real JS error" onColor="bg-error" />
+                <Toggle checked={throwReal} onChange={setThrowReal} label="Throw real JS error" onColor="bg-product" />
                 <span className="text-xs text-muted">Throw real JS error (includes stack trace)</span>
               </div>
               <button
                 onClick={handleCustomException}
-                className="w-full py-2.5 px-4 bg-error hover:bg-error-hover text-white font-medium rounded-lg transition-colors text-sm"
+                className="w-full py-2.5 px-4 bg-product hover:bg-product-hover text-black font-medium rounded-lg transition-colors text-sm"
               >
                 Capture Exception
               </button>
@@ -190,10 +190,10 @@ export default function ErrorsPage() {
 
         <section>
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-1 h-6 bg-error rounded-full" />
+            <div className="w-1 h-6 bg-product rounded-full" />
             <h2 className="text-lg font-semibold text-foreground">Quick Fire Errors</h2>
           </div>
-          <div className="bg-card border border-error/30 rounded-xl p-6">
+          <div className="bg-card border border-product/30 rounded-xl p-6">
             <div className="mb-3">
               <h3 className="text-base font-semibold text-foreground">Fire a batch of varied exceptions</h3>
               <p className="text-muted text-xs mt-1">
@@ -209,7 +209,7 @@ export default function ErrorsPage() {
                   max={20}
                   value={quickFireCount}
                   onChange={(e) => setQuickFireCount(parseInt(e.target.value) || 1)}
-                  className="w-full px-3 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-error text-sm font-mono"
+                  className="w-full px-3 py-2.5 bg-input-bg border border-border rounded-lg text-foreground placeholder-muted focus:outline-none focus:ring-2 focus:ring-product text-sm font-mono"
                 />
               </div>
               <div>
@@ -229,7 +229,7 @@ export default function ErrorsPage() {
               </div>
               <button
                 onClick={handleQuickFire}
-                className="py-2.5 px-4 bg-error hover:bg-error-hover text-white font-medium rounded-lg transition-colors text-sm"
+                className="py-2.5 px-4 bg-product hover:bg-product-hover text-black font-medium rounded-lg transition-colors text-sm"
               >
                 Fire
               </button>

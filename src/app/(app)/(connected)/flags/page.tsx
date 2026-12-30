@@ -92,7 +92,7 @@ function HogCard({ flag, value, loading, onPick }: { flag: HogFlag; value: boole
               key={choice.label}
               aria-pressed={picked}
               onClick={() => onPick(choice.value)}
-              className={`flex-1 py-2 text-xs font-medium rounded-lg transition-colors ${picked ? "bg-success text-white" : "bg-success/20 hover:bg-success/30 text-success"}`}
+              className={`flex-1 py-2 text-xs font-medium rounded-lg transition-colors ${picked ? "bg-product text-black" : "bg-product/20 hover:bg-product/30 text-product"}`}
             >
               {choice.label}
             </button>
@@ -167,12 +167,12 @@ export default function FlagsPage() {
         {/* ── Hedgehog Feature Flags ── */}
         <section>
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-1 h-6 bg-success rounded-full" />
+            <div className="w-1 h-6 bg-product rounded-full" />
             <h2 className="text-lg font-semibold text-foreground">Hedgehog Feature Flags</h2>
           </div>
           <p className="text-muted text-sm mb-4">
             Each flag controls a different hedgehog. Toggle values to see who appears!
-            {!flagsReady && <span className="ml-2 text-success text-xs">(Waiting for flags to load...)</span>}
+            {!flagsReady && <span className="ml-2 text-product text-xs">(Waiting for flags to load...)</span>}
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -191,7 +191,7 @@ export default function FlagsPage() {
         {/* ── Your flags ── */}
         <section>
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-1 h-6 bg-success rounded-full" />
+            <div className="w-1 h-6 bg-product rounded-full" />
             <h2 className="text-lg font-semibold text-foreground">Your flags</h2>
           </div>
           <div className="bg-card border border-border rounded-xl p-6">
@@ -216,7 +216,7 @@ export default function FlagsPage() {
                     reloadFeatureFlags();
                     showToast("Feature flags reloaded");
                   }}
-                  className="py-2.5 px-4 bg-success/20 hover:bg-success/30 text-success font-medium rounded-lg transition-colors text-sm"
+                  className="py-2.5 px-4 bg-product/20 hover:bg-product/30 text-product font-medium rounded-lg transition-colors text-sm"
                 >
                   Reload Flags
                 </button>
@@ -270,7 +270,7 @@ export default function FlagsPage() {
                       </span>
                       <button
                         onClick={() => toggleProjectFlag(key, value)}
-                        className="text-xs font-medium px-3 py-1 rounded-lg transition-colors bg-success/15 hover:bg-success/25 text-success"
+                        className="text-xs font-medium px-3 py-1 rounded-lg transition-colors bg-product/15 hover:bg-product/25 text-product"
                       >
                         {typeof value === "boolean" ? (value ? "Deactivate" : "Activate") : "Switch"}
                       </button>
