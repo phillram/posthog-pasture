@@ -127,7 +127,7 @@ Each tour fills one part of PostHog with realistic data. A tour's page lists wha
 | AI observability | Traces, generations, embeddings, feedback and evaluations |
 | MCP analytics | Tool calls, missing capabilities and agent feedback |
 | CSP violations | Content security policy reports |
-| Session replay | Real recordings of six visitors using the demo shop |
+| Session replay | Real recordings of six kinds of visitor using the demo shop, different every time |
 
 Survey, product tour, early access and experiment data has to belong to something that exists in your project. If nothing is live, the tour says so and sends nothing.
 
@@ -192,7 +192,7 @@ Two scheduled jobs can keep your project filled without anyone clicking. They ar
 | Job | Runs on | When (UTC) | Sends |
 | --- | --- | --- | --- |
 | `/api/cron/tours` | Vercel | 15:00 | Every tour except session replay |
-| `daily-replays.yml` | GitHub Actions | 15:30 | Six session replays from the deployed shop |
+| `daily-replays.yml` | GitHub Actions | 15:30 | 10 to 14 session replays from the deployed shop, each with its own steps, device, language and traffic source |
 
 **Vercel job:** set `POSTHOG_API_KEY`, `POSTHOG_HOST` and `CRON_SECRET` in your Vercel project, then redeploy. The [job's README](./src/app/api/cron/tours/README.md) has the details, including how to change what it sends.
 
