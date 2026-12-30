@@ -44,6 +44,13 @@ describe.each(SCENARIOS.map((s) => [s.id, s] as const))("%s", (_, scenario) => {
     }
   });
 
+  it("links every $identify to an earlier anonymous ID, or PostHog leaves the person unidentified", () => {
+    for (const { distinct_id, properties } of output.events.filter((e) => e.event === "$identify")) {
+      expect(properties.$anon_distinct_id).toBeTypeOf("string");
+      expect(properties.$anon_distinct_id).not.toBe(distinct_id);
+    }
+  });
+
   it("gives each session a v7 ID stamped with its first event, or PostHog builds no session", () => {
     const firstEvent = new Map<string, number>();
     for (const event of output.events) {
@@ -146,6 +153,18 @@ describe("experiments", () => {
   });
 });
 
+describe("web analytics", () => {
+  const people = (loggedInPct: number) => {
+    const { events } = build("web-analytics", { options: { ...defaultOptions(findScenario("web-analytics")!), loggedInPct } });
+    return { withPerson: events.filter((e) => e.properties.$process_person_profile !== false).length, identified: events.filter((e) => e.event === "$identify").length };
+  };
+
+  it("makes no person for anonymous visitors, and one for each logged-in visitor", () => {
+    expect(people(0)).toEqual({ withPerson: 0, identified: 0 });
+    expect(people(100).identified).toBe(40);
+  });
+});
+
 describe("retention", () => {
   it("brings the same people back on a later day", () => {
     // Visits are random, so a small group can have nobody return by chance.
@@ -154,6 +173,17 @@ describe("retention", () => {
     const today = people(NOW);
     const tomorrow = people(NOW + 86_400_000);
     expect([...today].some((id) => tomorrow.has(id))).toBe(true);
+  });
+
+  it("gives a returning person the same anonymous ID every day", () => {
+    const users = Array.from({ length: 400 }, (_, i) => ({ distinctId: `u${i}`, personProps: {}, flags: {} }));
+    const ids = new Map<string, Set<unknown>>();
+    for (const now of [NOW, NOW + 86_400_000]) {
+      for (const e of build("retention", { now, users, options: { days: 1 } }).events) {
+        if (e.event === "$identify") ids.set(e.distinct_id, (ids.get(e.distinct_id) ?? new Set()).add(e.properties.$anon_distinct_id));
+      }
+    }
+    expect([...ids.values()].every((anonIds) => anonIds.size === 1)).toBe(true);
   });
 });
 

@@ -112,7 +112,7 @@ Each tour fills one part of PostHog with realistic data. A tour's page lists wha
 
 | Tour | What it fills |
 | --- | --- |
-| Web analytics | Pageviews with referrers, UTM tags, devices and countries, web vitals, autocapture, heatmaps, rage and dead clicks |
+| Web analytics | Mostly anonymous visitors: pageviews with referrers, UTM tags, devices and countries, web vitals, autocapture, heatmaps, rage and dead clicks |
 | User journeys | Funnels and paths from eight journeys, such as shopping, signing up and asking for help, with a call for each flag you choose |
 | Returning users | Retention, stickiness and lifecycle, from the same people coming back each day |
 | People and identity | Anonymous visitors who sign up, visitors without a profile, aliases |

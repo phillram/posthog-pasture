@@ -51,10 +51,25 @@ export function randomDevice(): Props {
   return { ...pickWeighted(DEVICES) };
 }
 
+/**
+ * The ID a person's browser had before they logged in. PostHog only marks a
+ * person as identified when `$identify` carries one. It's the same on every
+ * run, so people who come back don't collect new IDs.
+ */
+function deviceIdFor(distinctId: string): string {
+  return `device_${distinctId}`;
+}
+
+/** Session options for a visitor who never logs in. PostHog makes no person for them. */
+export function anonymousVisitor(): { anonymous: true; distinctId: string; common: Props } {
+  const id = crypto.randomUUID();
+  return { anonymous: true, distinctId: id, common: { $device_id: id, $process_person_profile: false } };
+}
+
 interface SessionOptions {
   /** Added to every event in the session. */
   common?: Props;
-  /** Leave out `$identify` and the person profile. */
+  /** Leave out `$identify`. For someone who never logs in, spread `anonymousVisitor()` instead. */
   anonymous?: boolean;
   /** Send as this ID instead of the user's own. */
   distinctId?: string;
@@ -82,7 +97,7 @@ export class Session {
     this.distinctId = options.distinctId ?? user.distinctId;
     this.common = { ...placeFor(user.distinctId), ...options.common, ...ctx.tags };
     if (!options.anonymous) {
-      this.add("$identify", { $set: { ...user.personProps, pasture_tour: true } });
+      this.add("$identify", { $anon_distinct_id: deviceIdFor(user.distinctId), $set: { ...user.personProps, pasture_tour: true } });
     }
   }
 

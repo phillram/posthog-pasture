@@ -1,6 +1,6 @@
 import { chance, pick, pickWeighted, randInt } from "../random";
 import { SHOP_PRODUCTS } from "../shopCatalog";
-import { Session, placeFor, randomDevice, webProps } from "./session";
+import { Session, anonymousVisitor, placeFor, randomDevice, webProps } from "./session";
 import type { Scenario } from "./types";
 
 type Props = Record<string, unknown>;
@@ -58,6 +58,7 @@ export const webAnalytics: Scenario = {
     "Scroll depth, bounces and time on page",
     "Autocaptured clicks, rage clicks and dead clicks",
     "Heatmap points and web vitals",
+    "Mostly anonymous visitors, and some who are logged in",
   ],
   destinations: [
     { label: "Web analytics", path: "/web" },
@@ -66,6 +67,7 @@ export const webAnalytics: Scenario = {
   options: [
     { id: "campaignPct", type: "number", label: "Visitors from campaigns", help: "The rest come from search, social, AI chats or direct.", min: 0, max: 100, unit: "%", presets: [0, 25, 50, 100], default: 25 },
     { id: "bouncePct", type: "number", label: "Bounce rate", help: "Visitors who see one page and leave.", min: 0, max: 100, unit: "%", presets: [10, 35, 60], default: 35 },
+    { id: "loggedInPct", type: "number", label: "Logged-in visitors", help: "The rest stay anonymous and get no person in PostHog.", min: 0, max: 100, unit: "%", presets: [0, 20, 50, 100], default: 20 },
     { id: "slowPct", type: "number", label: "Slow page loads", help: "Pages whose web vitals land in the poor range.", min: 0, max: 100, unit: "%", presets: [0, 15, 50], default: 15 },
   ],
   defaultUsers: 50,
@@ -77,7 +79,8 @@ export const webAnalytics: Scenario = {
       const width = Number(device.$viewport_width);
       const height = Number(device.$viewport_height);
       const source = chance(Number(ctx.options.campaignPct)) ? pick(CAMPAIGNS) : pickWeighted(SOURCES);
-      const session = new Session(ctx, user, { index, common: { ...device, ...source } });
+      const visitor = chance(Number(ctx.options.loggedInPct)) ? undefined : anonymousVisitor();
+      const session = new Session(ctx, user, { index, ...visitor, common: { ...device, ...source, ...visitor?.common } });
 
       const bounced = chance(Number(ctx.options.bouncePct));
       const visits = bounced ? [pick(PAGES)] : Array.from({ length: randInt(2, 6) }, () => pick(PAGES));
