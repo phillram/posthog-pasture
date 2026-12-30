@@ -68,6 +68,10 @@ function checkOut(visitor: ReplayVisitor): ReplayStep[] {
   ];
 }
 
+function askForHelp(visitor: ReplayVisitor, message: string): ReplayStep[] {
+  return [type("shop-feedback", message), type("shop-feedback-email", visitor.email), click("shop-send-feedback")];
+}
+
 const GIFT_CARDS = ["HEDGEHOG10", "QUILLS20", "WINTER-BURROW", "FREESHIP", "0000 1111 2222"];
 
 const MESSAGES = [
@@ -116,7 +120,7 @@ export const REPLAY_SCRIPTS: ReplayScript[] = [
     label: "Frustrated by a bug",
     emoji: "😤",
     description: "Hits a broken gift card button, clicks it again and again, and causes real errors.",
-    steps: () => [
+    steps: (visitor) => [
       ...browse(someProducts(1, 1), () => [click("shop-add-to-cart")]),
       click("shop-nav-checkout"),
       type("shop-gift-card", pick(GIFT_CARDS)),
@@ -124,7 +128,7 @@ export const REPLAY_SCRIPTS: ReplayScript[] = [
       ...Array.from({ length: randInt(1, 3) }, (): ReplayStep[] => [pause(1000, 2500), { do: "rage", on: "shop-apply-gift-card" }]).flat(),
       pause(1000, 2000),
       click("shop-nav-help"),
-      ...(chance(50) ? [type("shop-feedback", MESSAGES[1]), click("shop-send-feedback")] : []),
+      ...(chance(50) ? askForHelp(visitor, MESSAGES[1]) : []),
       pause(1000, 2500),
     ],
   },
@@ -143,12 +147,11 @@ export const REPLAY_SCRIPTS: ReplayScript[] = [
     label: "Looking for help",
     emoji: "🛟",
     description: "Reads the help page and sends a message.",
-    steps: () => [
+    steps: (visitor) => [
       ...(chance(40) ? browse(someProducts(1, 1), read) : []),
       click("shop-nav-help"),
       ...[0, 1, 2].filter(() => chance(65)).flatMap((i) => [click(`shop-faq-${i}`), pause(900, 3000)]),
-      type("shop-feedback", pick(MESSAGES)),
-      click("shop-send-feedback"),
+      ...askForHelp(visitor, pick(MESSAGES)),
       pause(1000, 2500),
     ],
   },

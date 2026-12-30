@@ -242,6 +242,7 @@ export default function Shop() {
               </div>
             ))}
             <textarea data-attr="shop-feedback" aria-label="Your message" placeholder="Tell us what went wrong" value={feedback} onChange={(e) => setFeedback(e.target.value)} className={FIELD} rows={3} />
+            <input data-attr="shop-feedback-email" aria-label="Your email" placeholder="Your email" type="email" value={buyer.email} onChange={(e) => setBuyer({ ...buyer, email: e.target.value })} className={FIELD} />
             <button data-attr="shop-send-feedback" onClick={sendFeedback} className={BUTTON}>Send</button>
             {feedbackSent && <p className="text-success text-sm">{feedbackSent === "ticket" ? "Thanks, we opened a support ticket for you." : "Thanks, we got it."}</p>}
           </div>
