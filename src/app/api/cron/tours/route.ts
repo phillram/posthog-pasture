@@ -41,9 +41,9 @@ export async function GET(request: Request) {
       console.error(`[cron/tours] ${id} failed:`, outcome.reason);
       return { id, error: (outcome.reason as Error).message };
     }
-    const { totalEvents, telemetry, skipped } = outcome.value;
+    const { totalEvents, telemetry, tickets, skipped } = outcome.value;
     if (skipped) console.warn(`[cron/tours] ${id} skipped: ${skipped}`);
-    return { id, totalEvents, telemetry, skipped };
+    return { id, totalEvents, telemetry, tickets, skipped };
   });
   const ok = results.every((r) => !("error" in r));
   return NextResponse.json({ ok, ranAt: new Date().toISOString(), results }, { status: ok ? 200 : 500 });

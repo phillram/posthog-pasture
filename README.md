@@ -122,6 +122,7 @@ Each tour fills one part of PostHog with realistic data. A tour's page lists wha
 | Early access features | Enrollment updates for features at the concept, alpha or beta stage |
 | Survey responses | Shown, sent, dismissed and abandoned events for each running survey |
 | Product tours | Step-by-step progress through each live product tour |
+| Support tickets | Real tickets in your support inbox, some with follow-up messages |
 | Error tracking | Browser, Node and Python exceptions with stack traces |
 | Logs, traces and metrics | OpenTelemetry data from three backend services |
 | AI observability | Traces, generations, embeddings, feedback and evaluations |
@@ -129,7 +130,7 @@ Each tour fills one part of PostHog with realistic data. A tour's page lists wha
 | CSP violations | Content security policy reports |
 | Session replay | Real recordings of six kinds of visitor using the demo shop, different every time |
 
-Survey, product tour, early access and experiment data has to belong to something that exists in your project. If nothing is live, the tour says so and sends nothing.
+Survey, product tour, early access, support and experiment data has to belong to something that exists in your project. If nothing is live, the tour says so and sends nothing.
 
 **Experiments:** with **All experiments**, each person joins one experiment. Someone in several at once has one conversion to share between them, which hides the difference between variants. With one flag picked, everyone joins it. A control rate of 20% and a lift of 25% gives a test variant that converts at 25%.
 
@@ -139,7 +140,7 @@ Each tour lives in `src/lib/scenarios/`. The page and the daily cron both run th
 
 ### Shop
 
-A small demo shop at `/shop`, linked from the session replay tour. That page can also start and stop a recording of you, and open it in PostHog. Session replay needs a real page, so this is where the recordings happen. The gift card button is broken and the size guide does nothing, both on purpose.
+A small demo shop at `/shop`, linked from the session replay tour. That page can also start and stop a recording of you, and open it in PostHog. Session replay needs a real page, so this is where the recordings happen. The gift card button is broken and the size guide does nothing, both on purpose. A message sent from its Help page opens a support ticket if your project has support turned on.
 
 ### Surveys
 

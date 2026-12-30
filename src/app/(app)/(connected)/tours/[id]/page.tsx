@@ -127,7 +127,7 @@ function Results({ scenario, result, appHost, personsUrl }: { scenario: Scenario
     <>
       <section className={PANEL}>
         <h2 className="text-foreground font-semibold mb-4">
-          {result.telemetry ? "Sent to PostHog" : `Sent ${result.totalEvents.toLocaleString()} events to PostHog`}
+          {result.telemetry ? "Sent to PostHog" : `Sent ${result.tickets ? `${result.tickets} support tickets and ` : ""}${result.totalEvents.toLocaleString()} events to PostHog`}
         </h2>
         <ul className="space-y-2">
           {rows.map(([name, count]) => (

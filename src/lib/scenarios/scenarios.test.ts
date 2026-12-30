@@ -12,6 +12,7 @@ const REMOTE: RemoteConfig = {
   ],
   tours: [{ id: "t1", name: "Welcome", start_date: "2026-01-01", steps: [{ id: "a" }, { id: "b" }] }],
   earlyAccessFeatures: [{ name: "Beta", flagKey: "beta", stage: "beta" }],
+  supportToken: "support-token",
 };
 
 function context(scenario: Scenario, overrides: Partial<ScenarioContext> = {}): ScenarioContext {
@@ -71,9 +72,9 @@ describe("uuidv7", () => {
 });
 
 describe("scenarios that depend on the project", () => {
-  const empty: RemoteConfig = { surveys: [REMOTE.surveys[1]], tours: [], earlyAccessFeatures: [] };
+  const empty: RemoteConfig = { surveys: [REMOTE.surveys[1]], tours: [], earlyAccessFeatures: [], supportToken: null };
 
-  it.each(["surveys", "product-tours", "early-access"])("%s sends nothing when the project has nothing live", (id) => {
+  it.each(["surveys", "product-tours", "early-access", "support"])("%s sends nothing when the project has nothing live", (id) => {
     const output = build(id, { remote: empty });
     expect(output.events).toEqual([]);
     expect(output.skipped).toBeTruthy();
@@ -93,6 +94,17 @@ describe("scenarios that depend on the project", () => {
   it("skips experiments when no flag has variants", () => {
     const users = [{ distinctId: "u", personProps: {}, flags: { plain: true } }];
     expect(build("experiments", { users }).skipped).toBeTruthy();
+  });
+});
+
+describe("support", () => {
+  it("ties each ticket to the person and visit that opened it", () => {
+    const { events, support } = build("support", { options: { followUpPct: 0 } });
+    expect(support!.tickets).toHaveLength(40);
+    for (const ticket of support!.tickets) {
+      expect(ticket.messages).toHaveLength(1);
+      expect(events.some((e) => e.distinct_id === ticket.distinctId && e.properties.$session_id === ticket.sessionId)).toBe(true);
+    }
   });
 });
 

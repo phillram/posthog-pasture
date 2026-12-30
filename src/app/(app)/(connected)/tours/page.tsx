@@ -38,7 +38,7 @@ export default function ToursPage() {
           scenario.id,
           result.skipped
             ? { state: "skipped", detail: result.skipped }
-            : { state: "sent", detail: records ? `Sent ${records} logs, spans and data points` : `Sent ${result.totalEvents} events` }
+            : { state: "sent", detail: records ? `Sent ${records} logs, spans and data points` : `Sent ${result.tickets ? `${result.tickets} tickets and ` : ""}${result.totalEvents} events` }
         );
       } catch (err) {
         update(scenario.id, { state: "failed", detail: describeSendError(err) });

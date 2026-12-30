@@ -1,4 +1,4 @@
-import { BatchSendError, fetchFlagsForUsers, sendEventBatch, sendOtlp, type PosthogTarget } from "../posthogIngest";
+import { BatchSendError, fetchFlagsForUsers, sendEventBatch, sendOtlp, sendSupportTicket, type PosthogTarget } from "../posthogIngest";
 import { buildPersonProps, generateUsername, randomProfilePreset } from "../simulatedUsers";
 import type { TimingMode } from "../timing";
 import { defaultOptions } from "./index";
@@ -20,6 +20,7 @@ export interface ScenarioResult {
   eventCounts: Record<string, number>;
   totalEvents: number;
   telemetry: { logs: number; spans: number; metrics: number } | null;
+  tickets: number;
   skipped: string | null;
   tables: ResultTable[];
   /** One event of each kind, for the "what was sent" view. */
@@ -42,7 +43,7 @@ export async function runScenario(scenario: Scenario, run: ScenarioRunOptions): 
     flags.forEach((values, i) => (users[i].flags = values));
   }
 
-  const remote: RemoteConfig = { surveys: [], tours: [], earlyAccessFeatures: [] };
+  const remote: RemoteConfig = { surveys: [], tours: [], earlyAccessFeatures: [], supportToken: null };
   if (scenario.needsRemote) {
     onProgress?.(10, "Reading your project's setup");
     Object.assign(remote, await fetchRemote(scenario.needsRemote, target));
@@ -72,6 +73,13 @@ export async function runScenario(scenario: Scenario, run: ScenarioRunOptions): 
       sendOtlp("metrics", { resourceMetrics: output.otlp.metrics }, target),
     ]);
   }
+  if (output.support) {
+    const { token, tickets } = output.support;
+    for (const [i, ticket] of tickets.entries()) {
+      onProgress?.(95, `Opening tickets (${i + 1}/${tickets.length})`);
+      await sendSupportTicket(ticket, token, target);
+    }
+  }
   onProgress?.(100, "Done");
 
   const eventCounts: Record<string, number> = {};
@@ -85,6 +93,7 @@ export async function runScenario(scenario: Scenario, run: ScenarioRunOptions): 
     eventCounts,
     totalEvents: output.events.length,
     telemetry: output.otlp?.counts ?? null,
+    tickets: output.support?.tickets.length ?? 0,
     skipped: output.skipped ?? null,
     tables: output.tables ?? [],
     samples,
