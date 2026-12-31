@@ -204,3 +204,37 @@ To record replays by hand:
 npx playwright install chromium
 POSTHOG_API_KEY=phc_... npm run replays
 ```
+
+---
+
+## Optional: data warehouse
+
+Pasture also serves made-up business data that PostHog's data warehouse can import. It needs no key, and every row is invented.
+
+| Table | Rows | Joins to |
+| --- | --- | --- |
+| `/api/warehouse/customers` | People from the "Returning users" tour | Persons, on `distinct_id` |
+| `/api/warehouse/orders` | The last 90 days of shop orders | `customers`, `products` |
+| `/api/warehouse/refunds` | About 6% of those orders | `orders` |
+| `/api/warehouse/products` | The demo shop's catalog, with cost and stock | |
+| `/api/warehouse/invoices` | A year of monthly invoices for the twelve companies | Company groups, on `company_key` |
+
+Each response is `{ "data": [...], "next": "<url or null>" }`, oldest change first. Pass `updated_since` with an ISO date to get only newer rows.
+
+In PostHog, add a **Custom REST source** and paste this manifest. If you deployed your own copy, change `base_url`.
+
+```json
+{
+  "client": { "base_url": "https://posthog-pasture.vercel.app/api/warehouse" },
+  "resource_defaults": {
+    "endpoint": { "data_selector": "data", "paginator": { "type": "json_response", "next_url_path": "next" } }
+  },
+  "resources": [
+    { "name": "customers", "primary_key": "id", "endpoint": { "path": "/customers", "incremental": { "cursor_path": "updated_at", "start_param": "updated_since" } } },
+    { "name": "orders", "primary_key": "id", "endpoint": { "path": "/orders", "incremental": { "cursor_path": "updated_at", "start_param": "updated_since" } } },
+    { "name": "refunds", "primary_key": "id", "endpoint": { "path": "/refunds", "incremental": { "cursor_path": "updated_at", "start_param": "updated_since" } } },
+    { "name": "products", "primary_key": "id", "endpoint": { "path": "/products", "incremental": { "cursor_path": "updated_at", "start_param": "updated_since" } } },
+    { "name": "invoices", "primary_key": "id", "endpoint": { "path": "/invoices", "incremental": { "cursor_path": "updated_at", "start_param": "updated_since" } } }
+  ]
+}
+```
