@@ -1,6 +1,6 @@
 import { BatchSendError, fetchFlagsForUsers, sendEventBatch, sendOtlp, sendSupportTicket, type PosthogTarget } from "../posthogIngest";
-import { buildPersonProps, generateUsername, randomProfilePreset } from "../simulatedUsers";
 import type { TimingMode } from "../timing";
+import { gatherCrowd } from "./crowd";
 import { defaultOptions } from "./index";
 import { fetchRemote } from "./remote";
 import type { OptionValue, RemoteConfig, ResultTable, Scenario, ScenarioOutput } from "./types";
@@ -31,10 +31,7 @@ export interface ScenarioResult {
 export async function runScenario(scenario: Scenario, run: ScenarioRunOptions): Promise<ScenarioResult> {
   const { target, onProgress } = run;
   const now = Date.now();
-  const users = Array.from({ length: run.userCount }, (_, i) => {
-    const distinctId = generateUsername(i);
-    return { distinctId, personProps: buildPersonProps(randomProfilePreset(), distinctId), flags: {} };
-  });
+  const users = gatherCrowd(scenario, { count: run.userCount, now, timingMode: run.timingMode, source: run.source });
 
   if (scenario.needsFlags) {
     const flags = await fetchFlagsForUsers(users.map((u) => u.distinctId), target, (done, total) =>

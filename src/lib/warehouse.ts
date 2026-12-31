@@ -1,5 +1,5 @@
 import { hashUnit } from "./random";
-import { COHORT_WEEKS, COMPANIES, PLAN_PRICE, WEEK_MS, regularUser } from "./scenarios/people";
+import { COHORT_WEEKS, COMPANIES, DAY_MS, PLAN_PRICE, WEEK_MS, companyOf, regularUser, regularsIn } from "./scenarios/people";
 import type { SimUser } from "./scenarios/types";
 import { busyMoment, dayVolume } from "./traffic";
 import { SHOP_PRODUCTS, type ShopProduct } from "./shopCatalog";
@@ -7,11 +7,8 @@ import { SHOP_PRODUCTS, type ShopProduct } from "./shopCatalog";
 // Made-up business data for PostHog's data warehouse to import. Every value
 // comes from a hash of the row's ID, so a row reads the same on every sync.
 
-const DAY_MS = 86_400_000;
 const ORDER_DAYS = 90;
 const INVOICE_MONTHS = 12;
-/** The daily "Returning users" job creates this many people per weekly group. */
-const CUSTOMERS_PER_WEEK = 20;
 
 export interface WarehouseRow {
   id: string;
@@ -53,7 +50,7 @@ function orderFor(day: number, n: number, now: number): Order | null {
   if (placedAt > now) return null;
 
   const week = Math.floor(placedAt / WEEK_MS) - between(`week:${id}`, 0, COHORT_WEEKS - 1);
-  const customer = regularUser(week, between(`customer:${id}`, 1, CUSTOMERS_PER_WEEK));
+  const customer = regularUser(week, between(`customer:${id}`, 1, regularsIn(week)));
   const product = SHOP_PRODUCTS[between(`product:${id}`, 0, SHOP_PRODUCTS.length - 1)];
   const quantity = hashUnit(`quantity:${id}`) < 0.75 ? 1 : between(`extra:${id}`, 2, 4);
   const amount = cents(product.price * quantity);
@@ -116,14 +113,14 @@ function customers(now: number): WarehouseRow[] {
   const firstWeek = Math.floor((Math.floor(now / DAY_MS) - ORDER_DAYS + 1) * DAY_MS / WEEK_MS) - COHORT_WEEKS + 1;
   const rows: WarehouseRow[] = [];
   for (let week = firstWeek; week <= lastWeek; week++) {
-    for (let n = 1; n <= CUSTOMERS_PER_WEEK; n++) {
+    for (let n = 1; n <= regularsIn(week); n++) {
       const { distinctId, personProps } = regularUser(week, n);
       rows.push({
         id: distinctId,
         distinct_id: distinctId,
         email: String(personProps.email),
         plan: String(personProps.plan),
-        company_key: COMPANIES[between(`company:${distinctId}`, 0, COMPANIES.length - 1)].key,
+        company_key: companyOf(distinctId).key,
         created_at: iso(week * WEEK_MS),
         updated_at: iso(week * WEEK_MS),
       });

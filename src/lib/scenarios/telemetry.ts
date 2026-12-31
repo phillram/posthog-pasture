@@ -59,6 +59,7 @@ export const telemetry: Scenario = {
   defaultUsers: 30,
   maxUsers: 200,
   daily: { users: 60 },
+  returning: { from: "regulars", pct: 80 },
   timingNote: "Telemetry covers the past day, because PostHog doesn\'t accept older logs.",
   build(ctx) {
     const services = ["storefront-api", "catalog", "payments"];

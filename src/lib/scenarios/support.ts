@@ -1,5 +1,5 @@
 import { chance, pick, randInt } from "../random";
-import { Session, randomDevice, webProps } from "./session";
+import { Session, deviceFor, webProps } from "./session";
 import type { CaptureEvent, Scenario, SupportTicket } from "./types";
 
 const PRODUCTS = ["hedgehog mug", "beanie", "tote", "sticker pack", "hoodie"];
@@ -68,6 +68,7 @@ export const support: Scenario = {
   // PostHog can notify a team about each new ticket, so a run stays small.
   maxUsers: 25,
   daily: { users: 4, steady: true },
+  returning: { from: "regulars", pct: 80 },
   timingNote: "PostHog dates a ticket when it arrives, so these all happen now.",
   needsRemote: "supportToken",
   build(ctx) {
@@ -80,7 +81,7 @@ export const support: Scenario = {
       const [first, ...later] = messages();
       const visit = new Session({ ...ctx, timingMode: "burst" }, user, {
         index,
-        common: { ...randomDevice(), ...webProps(ctx.siteUrl, "/shop/help", "Help") },
+        common: { ...deviceFor(user), ...webProps(ctx.siteUrl, "/shop/help", "Help") },
       })
         .add("$pageview")
         .add("pasture_form_submitted", { form_name: "shop_help", topic })

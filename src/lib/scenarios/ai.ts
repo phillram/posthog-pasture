@@ -34,6 +34,7 @@ export const aiObservability: Scenario = {
   defaultUsers: 25,
   maxUsers: 200,
   daily: { users: 30 },
+  returning: { from: "regulars", pct: 80 },
   build(ctx) {
     const events = ctx.users.flatMap((user, index) => {
       const session = new Session(ctx, user, { index, common: { $lib: "posthog-node" } });
@@ -128,6 +129,7 @@ export const mcpAnalytics: Scenario = {
   defaultUsers: 25,
   maxUsers: 200,
   daily: { users: 25 },
+  returning: { from: "regulars", pct: 60 },
   build(ctx) {
     const events = ctx.users.flatMap((user, index) => {
       const session = new Session(ctx, user, {

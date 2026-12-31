@@ -3,7 +3,7 @@ import type { FlagValue } from "../posthogIngest";
 import { randomPurchaseProps } from "../purchase";
 import { chance, hashUnit } from "../random";
 import { flagAttributionProps } from "../simulatedUsers";
-import { Session, randomDevice } from "./session";
+import { Session, deviceFor } from "./session";
 import type { Scenario } from "./types";
 
 const GOALS: { event: string; label: string; props: () => Record<string, unknown> }[] = [
@@ -60,6 +60,7 @@ export const experiments: Scenario = {
   defaultUsers: 200,
   maxUsers: 500,
   daily: { users: 400 },
+  returning: { from: "visitors", pct: 50 },
   needsFlags: true,
   build(ctx) {
     const flagChoice = String(ctx.options.flag);
@@ -68,7 +69,8 @@ export const experiments: Scenario = {
     const goals = ctx.options.goal === EVERY_GOAL ? GOALS : GOALS.filter((g) => g.event === ctx.options.goal);
 
     const assigned = ctx.users.flatMap((user, index) => {
-      const flag = assignedFlag(user.flags, flagChoice, index);
+      // A returning person has to land in the same experiment as last time.
+      const flag = assignedFlag(user.flags, flagChoice, user.returning ? Math.floor(hashUnit(`experiment:${user.distinctId}`) * 1e6) : index);
       return flag ? [{ user, index, key: flag[0], value: flag[1] }] : [];
     });
     if (assigned.length === 0) {
@@ -95,7 +97,7 @@ export const experiments: Scenario = {
       const session = new Session(
         ctx,
         { ...user, personProps: { ...user.personProps, pasture_experiment: true } },
-        { index, common: { ...randomDevice(), ...flagAttributionProps({ [key]: value }) } }
+        { index, common: { ...deviceFor(user), ...flagAttributionProps({ [key]: value }) } }
       );
       session.add("$feature_flag_called", { $feature_flag: key, $feature_flag_response: value });
       const convert = (event: string) => session.add(event, { ...GOALS.find((g) => g.event === event)?.props(), experiment_flag: key });

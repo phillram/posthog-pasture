@@ -15,6 +15,8 @@ export interface SimUser {
   personProps: Record<string, unknown>;
   /** Flag values PostHog assigned. Empty unless the scenario sets `needsFlags`. */
   flags: Record<string, FlagValue>;
+  /** Set for someone other tours and other days know too. Their details never change. */
+  returning?: boolean;
 }
 
 export type OptionValue = number | string | boolean | string[];
@@ -129,6 +131,12 @@ export interface Scenario {
    * defaults. Quiet and busy days change the number of people, unless `steady`.
    */
   daily: { users: number; options?: Record<string, OptionValue>; steady?: boolean };
+  /**
+   * Who some of the people are. The rest are new. `regulars` are the people
+   * from the "Returning users" tour, so one person shows up across products.
+   * `visitors` joined an experiment in the past two weeks, in the daily job only.
+   */
+  returning?: { from: "regulars" | "visitors"; pct: number };
   /** Set when the scenario picks its own dates. Shown instead of the timing question. */
   timingNote?: string;
   needsFlags?: boolean;

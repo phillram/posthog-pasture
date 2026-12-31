@@ -1,5 +1,5 @@
 import posthogJs from "posthog-js/package.json";
-import { hashUnit, pickWeighted, uuidv7 } from "../random";
+import { chance, hashUnit, pickWeighted, uuidv7 } from "../random";
 import { planSessionTimestamps } from "../timing";
 import type { CaptureEvent, ScenarioContext, SimUser } from "./types";
 
@@ -66,8 +66,11 @@ export function placeFor(distinctId: string): Props {
   };
 }
 
-export function randomDevice(): Props {
-  return { ...pickWeighted(DEVICES) };
+/** The device a person usually has. One visit in five comes from another one. */
+export function deviceFor({ distinctId }: SimUser): Props {
+  if (chance(20)) return { ...pickWeighted(DEVICES) };
+  let roll = hashUnit(`device:${distinctId}`) * DEVICES.reduce((sum, [, weight]) => sum + weight, 0);
+  return { ...(DEVICES.find(([, weight]) => (roll -= weight) < 0) ?? DEVICES[0])[0] };
 }
 
 /**
@@ -128,7 +131,7 @@ export class Session {
     const sdk = (options.common?.$lib ?? "web") === "web" ? WEB_SDK : {};
     this.common = { ...sdk, ...placeFor(user.distinctId), ...options.common, ...ctx.tags };
     if (!options.anonymous) {
-      this.add("$identify", { $anon_distinct_id: deviceIdFor(user.distinctId), $set: { ...user.personProps, pasture_tour: true } });
+      this.add("$identify", { $anon_distinct_id: deviceIdFor(user.distinctId), $set: { ...user.personProps, country: placeOf(user.distinctId).code, pasture_tour: true } });
     }
   }
 

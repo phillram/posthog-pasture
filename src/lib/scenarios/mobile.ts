@@ -26,6 +26,7 @@ export const mobile: Scenario = {
   defaultUsers: 40,
   maxUsers: 300,
   daily: { users: 40 },
+  returning: { from: "regulars", pct: 50 },
   build(ctx) {
     const events = ctx.users.flatMap((user, index) => {
       const version = pick(["3.2.0", "3.2.1", "3.3.0"]);
@@ -34,7 +35,7 @@ export const mobile: Scenario = {
         $app_build: version.replaceAll(".", ""), $network_wifi: chance(60), $network_cellular: chance(60),
       };
       const session = new Session(ctx, user, { index, common: app });
-      if (chance(Number(ctx.options.installPct))) session.add("Application Installed", { version });
+      if (!user.returning && chance(Number(ctx.options.installPct))) session.add("Application Installed", { version });
       else if (chance(20)) session.add("Application Updated", { previous_version: "3.1.4", version });
       session.add("Application Opened", { from_background: chance(40), version });
       if (chance(20)) session.add("pasture_notification_opened", { campaign: pick(["restock", "winter_sale"]) });
