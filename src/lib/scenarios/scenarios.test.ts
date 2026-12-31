@@ -44,6 +44,13 @@ describe.each(SCENARIOS.map((s) => [s.id, s] as const))("%s", (_, scenario) => {
     }
   });
 
+  it("names the SDK on every session event, with a version only for the web SDK", () => {
+    for (const { properties } of output.events.filter((e) => e.properties.$session_id)) {
+      expect(properties.$lib).toBeTypeOf("string");
+      expect("$lib_version" in properties).toBe(properties.$lib === "web");
+    }
+  });
+
   it("links every $identify to an earlier anonymous ID, or PostHog leaves the person unidentified", () => {
     for (const { distinct_id, properties } of output.events.filter((e) => e.event === "$identify")) {
       expect(properties.$anon_distinct_id).toBeTypeOf("string");
