@@ -3,7 +3,7 @@ import { errors } from "./errors";
 import { experiments } from "./experiments";
 import { journeys } from "./journeys";
 import { mobile } from "./mobile";
-import { accounts, earlyAccess, productTours, retention, surveys } from "./product";
+import { accounts, earlyAccess, retention, surveys } from "./product";
 import { support } from "./support";
 import { telemetry } from "./telemetry";
 import type { OptionValue, Scenario } from "./types";
@@ -20,7 +20,6 @@ export const SCENARIOS: Scenario[] = [
   experiments,
   earlyAccess,
   surveys,
-  productTours,
   support,
   errors,
   telemetry,

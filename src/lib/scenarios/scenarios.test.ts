@@ -10,7 +10,6 @@ const REMOTE: RemoteConfig = {
     { id: "s1", name: "NPS", type: "popover", start_date: "2026-01-01", end_date: null, questions: [{ id: "q1", type: "rating", question: "Score?", scale: 10 }, { type: "open", question: "Why?" }] },
     { id: "ended", name: "Old", type: "popover", start_date: "2026-01-01", end_date: "2026-02-01", questions: [] },
   ],
-  tours: [{ id: "t1", name: "Welcome", start_date: "2026-01-01", steps: [{ id: "a" }, { id: "b" }] }],
   earlyAccessFeatures: [{ name: "Beta", flagKey: "beta", stage: "beta" }],
   supportToken: "support-token",
 };
@@ -72,9 +71,9 @@ describe("uuidv7", () => {
 });
 
 describe("scenarios that depend on the project", () => {
-  const empty: RemoteConfig = { surveys: [REMOTE.surveys[1]], tours: [], earlyAccessFeatures: [], supportToken: null };
+  const empty: RemoteConfig = { surveys: [REMOTE.surveys[1]], earlyAccessFeatures: [], supportToken: null };
 
-  it.each(["surveys", "product-tours", "early-access", "support"])("%s sends nothing when the project has nothing live", (id) => {
+  it.each(["surveys", "early-access", "support"])("%s sends nothing when the project has nothing live", (id) => {
     const output = build(id, { remote: empty });
     expect(output.events).toEqual([]);
     expect(output.skipped).toBeTruthy();
