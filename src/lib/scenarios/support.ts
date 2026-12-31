@@ -67,7 +67,7 @@ export const support: Scenario = {
   defaultUsers: 5,
   // PostHog can notify a team about each new ticket, so a run stays small.
   maxUsers: 25,
-  daily: { users: 4 },
+  daily: { users: 4, steady: true },
   timingNote: "PostHog dates a ticket when it arrives, so these all happen now.",
   needsRemote: "supportToken",
   build(ctx) {

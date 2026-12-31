@@ -1,4 +1,6 @@
 import { chance, pick, pickWeighted, randInt, randomHex } from "../random";
+import { busyMoment } from "../traffic";
+import { timeZoneFor } from "./session";
 import type { Scenario } from "./types";
 
 const HOUR_MS = 3_600_000;
@@ -73,8 +75,10 @@ export const telemetry: Scenario = {
     for (const user of ctx.users) {
       for (let i = 0; i < Number(ctx.options.requests); i++) {
         const duration = pickWeighted([[randInt(20, 180), 8], [randInt(300, 900), 2], [randInt(1500, 4000), 0.4]] as const);
-        const age = ctx.timingMode === "burst" ? randInt(duration, 60_000) : randInt(duration, WINDOW_MS - HOUR_MS);
-        const start = ctx.now - age;
+        const start = ctx.timingMode === "burst"
+          ? ctx.now - randInt(duration, 60_000)
+          : busyMoment(ctx.now - WINDOW_MS + HOUR_MS, ctx.now - duration, timeZoneFor(user.distinctId));
+        const age = ctx.now - start;
         const failed = chance(Number(ctx.options.errorPct));
         const target = pick(ROUTES);
         const traceId = randomHex(16);

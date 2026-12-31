@@ -133,6 +133,8 @@ Survey, early access, support and experiment data has to belong to something tha
 
 **Experiments:** with **All experiments**, each person joins one experiment. Someone in several at once has one conversion to share between them, which hides the difference between variants. With one flag picked, everyone joins it. A control rate of 20% and a lift of 25% gives a test variant that converts at 25%.
 
+**Timing:** visits follow each person's own daytime, with quieter weekends and an occasional busy day. The daily job sends fewer people on quiet days and more on busy ones, and grows slowly from January 2027 until it levels off. The curves are in `src/lib/traffic.ts`.
+
 Every simulated person has a `pasture_tour: true` property. People from the experiments and journeys tours also have `pasture_experiment` or `pasture_journey`. After a run, **People from tours** opens that list in PostHog, where you can delete them.
 
 Each tour lives in `src/lib/scenarios/`. The page and the daily cron both run the same code, so adding a tour there adds it to both.

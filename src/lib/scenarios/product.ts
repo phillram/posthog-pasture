@@ -1,4 +1,5 @@
 import { chance, hashHex, pick, randInt, uuidv7 } from "../random";
+import { weekdayVolume } from "../traffic";
 import { ordersPlacedOn } from "../warehouse";
 import { COHORT_WEEKS, COMPANIES, PLAN_PRICE, WEEK_MS, regularUser } from "./people";
 import { Session, randomDevice, webProps } from "./session";
@@ -32,7 +33,7 @@ export const retention: Scenario = {
   ],
   defaultUsers: 80,
   maxUsers: 400,
-  daily: { users: 160, options: { days: 1 } },
+  daily: { users: 160, options: { days: 1 }, steady: true },
   timingNote: "Visits are spread over the days of history you picked.",
   build(ctx) {
     const events: CaptureEvent[] = [];
@@ -43,9 +44,10 @@ export const retention: Scenario = {
     for (let daysAgo = days - 1; daysAgo >= 0; daysAgo--) {
       const dayEnd = ctx.now - daysAgo * DAY_MS;
       const currentWeek = Math.floor(dayEnd / WEEK_MS);
+      const weekday = weekdayVolume(Math.floor(dayEnd / DAY_MS));
       for (let weeksAgo = 0; weeksAgo < COHORT_WEEKS; weeksAgo++) {
         for (let n = 1; n <= perWeek; n++) {
-          if (!chance(returnOdds(weeksAgo))) continue;
+          if (!chance(returnOdds(weeksAgo) * weekday)) continue;
           const user = regularUser(currentWeek - weeksAgo, n);
           const session = new Session({ ...ctx, timingMode: "1d" }, user, {
             index: index++,

@@ -56,6 +56,14 @@ describe("planSessionTimestamps", () => {
     expect(Math.max(...stamps) - Math.min(...stamps)).toBeGreaterThan(0);
   });
 
+  it("lasts a few minutes, and never reaches the 30 quiet minutes that split a session", () => {
+    const sessions = Array.from({ length: 500 }, () => plan("1d", 12));
+    const minutes = sessions.reduce((sum, s) => sum + (s[11] - s[0]) / 60_000, 0) / sessions.length;
+    expect(minutes).toBeGreaterThan(1);
+    expect(minutes).toBeLessThan(6);
+    expect(Math.max(...sessions.flatMap((s) => s.slice(1).map((t, i) => t - s[i])))).toBeLessThan(30 * 60_000);
+  });
+
   it("returns nothing for a user with no events", () => {
     expect(planSessionTimestamps(NOW, "1d", 0, 0)).toEqual([]);
   });

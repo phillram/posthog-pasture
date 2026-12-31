@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { uuidv7 } from "../random";
 import { warehouseRows } from "../warehouse";
-import { SCENARIOS, defaultOptions, findScenario } from "./index";
+import { SCENARIOS, dailyUsers, defaultOptions, findScenario } from "./index";
 import type { RemoteConfig, Scenario, ScenarioContext, SimUser } from "./types";
 
 const NOW = Date.UTC(2026, 5, 15, 12);
@@ -182,6 +182,45 @@ describe("web analytics", () => {
   it("makes no person for anonymous visitors, and one for each logged-in visitor", () => {
     expect(people(0)).toEqual({ withPerson: 0, identified: 0 });
     expect(people(100).identified).toBe(40);
+  });
+
+  it("keeps one-page visits under the 10 seconds PostHog counts as a bounce, and others over it", () => {
+    const length = (bouncePct: number) => {
+      const { events } = build("web-analytics", { options: { ...defaultOptions(findScenario("web-analytics")!), bouncePct } });
+      const byVisit = Map.groupBy(events, (e) => e.properties.$session_id);
+      return [...byVisit.values()].map((visit) => (Date.parse(visit.at(-1)!.timestamp) - Date.parse(visit[0].timestamp)) / 1000);
+    };
+    expect(Math.max(...length(100))).toBeLessThan(10);
+    expect(length(0).filter((s) => s >= 10).length).toBeGreaterThan(35);
+  });
+
+  it("reports time on page that matches the timestamps", () => {
+    const { events } = build("web-analytics");
+    for (const visit of Map.groupBy(events, (e) => e.properties.$session_id).values()) {
+      const pages = visit.filter((e) => e.event === "$pageview" || e.event === "$pageleave");
+      pages.slice(1).forEach((e, i) => {
+        expect(e.properties.$prev_pageview_duration).toBe((Date.parse(e.timestamp) - Date.parse(pages[i].timestamp)) / 1000);
+      });
+    }
+  });
+});
+
+describe("daily size", () => {
+  const SUNDAY = Date.UTC(2026, 5, 14, 23, 59);
+  const TUESDAY = SUNDAY + 2 * DAY_MS;
+
+  it("sends fewer people at the weekend", () => {
+    const web = findScenario("web-analytics")!;
+    expect(dailyUsers(web, SUNDAY)).toBeLessThan(dailyUsers(web, TUESDAY));
+  });
+
+  it("leaves tours alone whose people have to match the warehouse, or that notify a team", () => {
+    expect(["retention", "support"].map((id) => dailyUsers(findScenario(id)!, SUNDAY))).toEqual([160, 4]);
+  });
+
+  it("never passes a tour's own limit", () => {
+    const scenario = { ...findScenario("experiments")!, maxUsers: 100 };
+    expect(dailyUsers(scenario, TUESDAY)).toBe(100);
   });
 });
 

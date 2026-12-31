@@ -1,11 +1,12 @@
-// Runs every tour once a day with the sizes in each scenario's `daily` field.
+// Runs every tour once a day with the sizes in each scenario's `daily` field,
+// more on busy days and fewer at weekends.
 // Setup, env vars, and how to turn it off are in this folder's README.
 //
 // `?only=errors,ai` runs a subset, for testing by hand.
 
 import { NextResponse } from "next/server";
 import { authorizeCron } from "@/lib/cronAuth";
-import { SCENARIOS } from "@/lib/scenarios";
+import { SCENARIOS, dailyUsers } from "@/lib/scenarios";
 import { runScenario } from "@/lib/scenarios/run";
 
 export const dynamic = "force-dynamic";
@@ -21,12 +22,13 @@ export async function GET(request: Request) {
   const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
   const siteUrl = productionHost ? `https://${productionHost}` : url.origin;
 
+  const now = Date.now();
   // Settled, not all: one product being down should not cost the others a day.
   const settled = await Promise.allSettled(
     scenarios.map((scenario) =>
       runScenario(scenario, {
         target: auth.target,
-        userCount: scenario.daily.users,
+        userCount: dailyUsers(scenario, now),
         options: scenario.daily.options,
         timingMode: "1d",
         siteUrl,

@@ -1,15 +1,12 @@
-// Timestamp jitter for simulated users. The Experiments and Journeys runners
-// used to fire every event for a user at (approximately) the same moment, which
-// produces unrealistic flat-line trends in PostHog. These helpers spread each
-// user's session across a configurable past window and pick natural-looking
-// gaps between consecutive events.
+// When each simulated event happened. Every tour spreads people's sessions over
+// a past window, with gaps like the ones a person leaves between clicks.
 //
-// Note on future timestamps: PostHog rejects events whose timestamp is more
-// than ~23 hours ahead of ingestion time, so all spread is into the past only.
-// `planSessionTimestamps` is the only entry point, because it is the only shape
-// that can keep that promise. It needs the event count before it picks the
-// gaps. Drawing each gap on its own, as this module used to, let a long session
-// run past "now" and lose the curve the spread exists to create.
+// PostHog rewrites timestamps that are too far in the future to the time they
+// arrived, which would turn a spread-out run into one spike. So everything here
+// ends at or before `now`. That needs the event count before the gaps are
+// picked, which is why a whole session is planned at once.
+
+import { busyMoment } from "./traffic";
 
 export type TimingMode = "burst" | "1h" | "1d" | "5d" | "10d" | "15d" | "30d";
 
@@ -28,126 +25,110 @@ export const TIMING_MODES: TimingModeMeta[] = [
   {
     id: "1h",
     label: "Past hour",
-    description: "Sessions start inside the past hour and run up to 15 minutes.",
+    description: "Everyone visits within the past hour.",
   },
   {
     id: "1d",
     label: "Past day",
-    description: "Sessions start inside the past 24h and run up to 45 minutes.",
+    description: "Visits are spread over the past 24 hours, mostly in each person's daytime.",
   },
   {
     id: "5d",
     label: "Past 5 days",
-    description: "Sessions start inside the past 5 days and run up to 1 hour.",
+    description: "Visits are spread over the past 5 days, with busy and quiet days.",
   },
   {
     id: "10d",
     label: "Past 10 days",
-    description: "Sessions start inside the past 10 days and run up to 1 hour.",
+    description: "Visits are spread over the past 10 days, with busy and quiet days.",
   },
   {
     id: "15d",
     label: "Past 15 days",
-    description: "Sessions start inside the past 15 days and run up to 90 minutes.",
+    description: "Visits are spread over the past 15 days, with busy and quiet days.",
   },
   {
     id: "30d",
     label: "Past 30 days",
-    description: "Sessions start inside the past 30 days and run up to 90 minutes.",
+    description: "Visits are spread over the past 30 days, with busy and quiet days.",
   },
 ];
-
-interface ModeShape {
-  /** Total window for spreading session start times, in ms. */
-  spreadMs: number;
-  /** Smallest gap between two consecutive events in one session, in ms. */
-  minGapMs: number;
-  /**
-   * Longest a single simulated session may run, in ms. This cap is what keeps
-   * a session inside its spread window however many events the session holds.
-   */
-  maxSessionMs: number;
-}
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-const SHAPES: Record<TimingMode, ModeShape> = {
-  burst: { spreadMs: 0, minGapMs: 50, maxSessionMs: 0 },
-  "1h": { spreadMs: HOUR, minGapMs: 100, maxSessionMs: 15 * MINUTE },
-  "1d": { spreadMs: DAY, minGapMs: 100, maxSessionMs: 45 * MINUTE },
-  "5d": { spreadMs: 5 * DAY, minGapMs: 100, maxSessionMs: HOUR },
-  "10d": { spreadMs: 10 * DAY, minGapMs: 100, maxSessionMs: HOUR },
-  "15d": { spreadMs: 15 * DAY, minGapMs: 100, maxSessionMs: 90 * MINUTE },
-  "30d": { spreadMs: 30 * DAY, minGapMs: 100, maxSessionMs: 90 * MINUTE },
+/** How far back session start times go. */
+const SPREAD: Record<TimingMode, number> = {
+  burst: 0,
+  "1h": HOUR,
+  "1d": DAY,
+  "5d": 5 * DAY,
+  "10d": 10 * DAY,
+  "15d": 15 * DAY,
+  "30d": 30 * DAY,
 };
 
-/** Random integer in [min, max]. */
-function randInt(min: number, max: number): number {
-  if (max <= min) return min;
-  return min + Math.floor(Math.random() * (max - min + 1));
+const BURST_GAP = 50;
+/** PostHog ends a session after 30 quiet minutes, so no gap gets close to that. */
+const LONGEST_GAP = 5 * MINUTE;
+const LONGEST_SESSION = 40 * MINUTE;
+
+/** Time until a person's next action. Usually about 16 seconds, sometimes minutes. */
+function humanGap(): number {
+  const normal = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+  return Math.min(LONGEST_GAP, Math.round(16 * SECOND * Math.exp(0.9 * normal)));
+}
+
+/** Time until something the page sends by itself. */
+function automaticGap(): number {
+  return 100 + Math.floor(Math.random() * 900);
+}
+
+export interface SessionPlan {
+  /** Where the person is, so they visit in their own daytime. */
+  timeZone?: string;
+  /** Whether event `i` follows the one before it without the person doing anything. */
+  isAutomatic?: (i: number) => boolean;
+  /** Longest the session may run. */
+  maxMs?: number;
 }
 
 /**
- * Split `totalMs` into `count` uneven gaps, each one at least `minGapMs`.
- * Uneven on purpose. Equal gaps read as a machine in PostHog's session view.
- */
-function shareOutGaps(totalMs: number, count: number, minGapMs: number): number[] {
-  if (count <= 0) return [];
-  const floorTotal = minGapMs * count;
-  const slack = Math.max(0, totalMs - floorTotal);
-  const weights = Array.from({ length: count }, () => Math.random());
-  const weightSum = weights.reduce((sum, w) => sum + w, 0) || count;
-  return weights.map((w) => minGapMs + Math.round((w / weightSum) * slack));
-}
-
-/**
- * Timestamps for one simulated user's whole session, in ascending order.
+ * Timestamps for one simulated user's whole session, in ascending order, each
+ * at or before `now`.
  *
- * Every timestamp is at or before `now`. That is the contract the Journeys and
- * Experiments UI states, and PostHog needs it. PostHog rejects a timestamp far
- * in the future, and it rewrites a rejected timestamp to the ingestion time,
- * which turns a spread-out run back into one tall spike.
- *
- * @param now        Reference time in ms. Every result is at or before it.
+ * @param now        Reference time in ms.
  * @param mode       Spread mode the person picked.
  * @param userIndex  Position of this user in the run. Staggers burst mode.
- * @param eventCount How many events this user emits. Must be known up front.
+ * @param eventCount How many events this user emits.
  */
 export function planSessionTimestamps(
   now: number,
   mode: TimingMode,
   userIndex: number,
-  eventCount: number
+  eventCount: number,
+  { timeZone = "UTC", isAutomatic = () => false, maxMs = LONGEST_SESSION }: SessionPlan = {}
 ): string[] {
   if (eventCount <= 0) return [];
-  const shape = SHAPES[mode];
-  const gapCount = eventCount - 1;
+  const spread = SPREAD[mode];
 
-  if (shape.spreadMs === 0) {
-    // Burst: one second between users, 50ms between events, all in the recent
-    // past. The old code staggered users into the future, which put the last
-    // user of a 500-user run 8 minutes ahead of ingestion.
-    const start = now - userIndex * SECOND - gapCount * shape.minGapMs;
-    return Array.from({ length: eventCount }, (_, i) => new Date(start + i * shape.minGapMs).toISOString());
+  if (spread === 0) {
+    // One second between users, all in the recent past.
+    const start = now - userIndex * SECOND - (eventCount - 1) * BURST_GAP;
+    return Array.from({ length: eventCount }, (_, i) => new Date(start + i * BURST_GAP).toISOString());
   }
 
-  const floorMs = gapCount * shape.minGapMs;
-  const sessionMs = Math.max(floorMs, randInt(Math.min(floorMs, shape.maxSessionMs), shape.maxSessionMs));
-  // Hold back room for the whole session inside the window, so the last event
-  // still lands at or before `now`.
-  const latestStart = now - sessionMs;
-  const earliestStart = Math.min(latestStart, now - shape.spreadMs);
-  const sessionStart = randInt(earliestStart, latestStart);
+  const offsets = [0];
+  for (let i = 1; i < eventCount; i++) offsets.push(offsets[i - 1] + (isAutomatic(i) ? automaticGap() : humanGap()));
+  const length = offsets[eventCount - 1];
+  const scale = Math.min(1, maxMs / Math.max(1, length));
 
-  const gaps = shareOutGaps(sessionMs, gapCount, shape.minGapMs);
-  const timestamps: string[] = [];
-  let cursor = sessionStart;
-  for (let i = 0; i < eventCount; i++) {
-    if (i > 0) cursor += gaps[i - 1];
-    timestamps.push(new Date(Math.min(cursor, now)).toISOString());
-  }
-  return timestamps;
+  const latestStart = now - Math.ceil(length * scale);
+  const earliestStart = now - spread;
+  const start = spread > HOUR
+    ? busyMoment(earliestStart, latestStart, timeZone)
+    : earliestStart + Math.floor(Math.random() * (latestStart - earliestStart + 1));
+  return offsets.map((offset) => new Date(start + Math.floor(offset * scale)).toISOString());
 }

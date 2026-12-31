@@ -1,6 +1,7 @@
 import { hashUnit } from "./random";
 import { COHORT_WEEKS, COMPANIES, PLAN_PRICE, WEEK_MS, regularUser } from "./scenarios/people";
 import type { SimUser } from "./scenarios/types";
+import { busyMoment, dayVolume } from "./traffic";
 import { SHOP_PRODUCTS, type ShopProduct } from "./shopCatalog";
 
 // Made-up business data for PostHog's data warehouse to import. Every value
@@ -24,6 +25,17 @@ const cents = (amount: number) => Math.round(amount * 100) / 100;
 /** Stable whole number in [min, max] for a string. */
 const between = (seed: string, min: number, max: number) => min + Math.floor(hashUnit(seed) * (max - min + 1));
 
+/**
+ * From this day, orders follow the shop's busy days and hours. Earlier days
+ * keep the orders PostHog already imported.
+ */
+const VOLUME_FROM_DAY = Date.UTC(2027, 0, 8) / DAY_MS;
+
+function orderCount(day: number): number {
+  const count = between(`orders:${day}`, 15, 35);
+  return day < VOLUME_FROM_DAY ? count : Math.round(count * dayVolume(day));
+}
+
 interface Order {
   row: WarehouseRow;
   refund: WarehouseRow | null;
@@ -34,7 +46,10 @@ interface Order {
 
 function orderFor(day: number, n: number, now: number): Order | null {
   const id = `ord_${day}_${String(n).padStart(2, "0")}`;
-  const placedAt = day * DAY_MS + Math.floor(hashUnit(`time:${id}`) * DAY_MS);
+  const dayStart = day * DAY_MS;
+  const placedAt = day < VOLUME_FROM_DAY
+    ? dayStart + Math.floor(hashUnit(`time:${id}`) * DAY_MS)
+    : busyMoment(dayStart, dayStart + DAY_MS - 1, "America/Chicago", (draw) => hashUnit(`time:${id}:${draw}`));
   if (placedAt > now) return null;
 
   const week = Math.floor(placedAt / WEEK_MS) - between(`week:${id}`, 0, COHORT_WEEKS - 1);
@@ -87,7 +102,7 @@ function orderFor(day: number, n: number, now: number): Order | null {
 
 /** Orders placed on one UTC day, counted from 1970, as they stood at `now`. */
 export function ordersPlacedOn(day: number, now: number): Order[] {
-  return Array.from({ length: between(`orders:${day}`, 15, 35) }, (_, i) => orderFor(day, i + 1, now)).filter((order) => order !== null);
+  return Array.from({ length: orderCount(day) }, (_, i) => orderFor(day, i + 1, now)).filter((order) => order !== null);
 }
 
 function ordersUpTo(now: number): Order[] {

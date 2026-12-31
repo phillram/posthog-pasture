@@ -18,7 +18,7 @@ Pasture works the same without this job. To leave it out, remove the `crons` blo
 
 ## Change what it sends
 
-Each tour in `src/lib/scenarios/` has a `daily` field with the number of people and any options. Options left out use the tour's defaults. It doesn't affect runs from the Tours page.
+Each tour in `src/lib/scenarios/` has a `daily` field with the number of people and any options. Options left out use the tour's defaults. That number is for an ordinary day: weekends send fewer people and busy days more, unless the tour sets `steady: true`. It doesn't affect runs from the Tours page.
 
 ## Run it by hand
 
