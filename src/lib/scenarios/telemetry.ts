@@ -1,11 +1,15 @@
 import { chance, pick, pickWeighted, randInt, randomHex } from "../random";
 import { busyMoment } from "../traffic";
 import { timeZoneFor } from "./session";
+import { recentIncident, releaseAt } from "./story";
 import type { Scenario } from "./types";
 
 const HOUR_MS = 3_600_000;
 // PostHog rewrites the time on telemetry older than 24 hours.
 const WINDOW_MS = 23 * HOUR_MS;
+
+/** Longest a request takes during an incident. */
+const SLOWEST_MS = 12_000;
 
 type AttrValue = string | number | boolean;
 
@@ -22,9 +26,9 @@ function nanos(ms: number): string {
   return `${Math.floor(ms)}000000`;
 }
 
-function resource(service: string) {
+function resource(service: string, version: string) {
   return {
-    attributes: attrs({ "service.name": service, "service.version": "1.8.0", "deployment.environment": "demo", "host.name": `${service}-1`, "pasture.simulated": true }),
+    attributes: attrs({ "service.name": service, "service.version": version, "deployment.environment": "demo", "host.name": `${service}-1`, "pasture.simulated": true }),
   };
 }
 
@@ -46,6 +50,7 @@ export const telemetry: Scenario = {
     "Logs at four levels, linked to people, sessions and traces",
     "Traces that cross three services down to the database query",
     "Request counts, latency histograms and queue depth",
+    "On some days, an incident with slow and failing requests",
   ],
   destinations: [
     { label: "Logs", path: "/logs" },
@@ -62,6 +67,8 @@ export const telemetry: Scenario = {
   returning: { from: "regulars", pct: 80 },
   timingNote: "Telemetry covers the past day, because PostHog doesn\'t accept older logs.",
   build(ctx) {
+    const { version } = releaseAt(ctx.now);
+    const incident = recentIncident(ctx.now, ctx.timingMode);
     const services = ["storefront-api", "catalog", "payments"];
     const logs = new Map<string, unknown[]>(services.map((s) => [s, []]));
     const spans = new Map<string, unknown[]>(services.map((s) => [s, []]));
@@ -75,13 +82,16 @@ export const telemetry: Scenario = {
 
     for (const user of ctx.users) {
       for (let i = 0; i < Number(ctx.options.requests); i++) {
-        const duration = pickWeighted([[randInt(20, 180), 8], [randInt(300, 900), 2], [randInt(1500, 4000), 0.4]] as const);
+        const usual = pickWeighted([[randInt(20, 180), 8], [randInt(300, 900), 2], [randInt(1500, 4000), 0.4]] as const);
         const start = ctx.timingMode === "burst"
-          ? ctx.now - randInt(duration, 60_000)
-          : busyMoment(ctx.now - WINDOW_MS + HOUR_MS, ctx.now - duration, timeZoneFor(user.distinctId));
+          ? ctx.now - randInt(usual, 60_000)
+          : busyMoment(ctx.now - WINDOW_MS + HOUR_MS, ctx.now - usual, timeZoneFor(user.distinctId));
         const age = ctx.now - start;
-        const failed = chance(Number(ctx.options.errorPct));
         const target = pick(ROUTES);
+        const during = incident && start >= incident.from && start + SLOWEST_MS < incident.to ? incident.kind : null;
+        const hit = during === "database" || (during === "payments" && target.next === "payments");
+        const duration = hit ? Math.min(SLOWEST_MS, usual * 6 + 1000) : usual;
+        const failed = chance(hit ? 60 : Number(ctx.options.errorPct));
         const traceId = randomHex(16);
         const [root, child, query] = [randomHex(8), randomHex(8), randomHex(8)];
         const status = failed ? { code: 2, message: "upstream failed" } : { code: 1 };
@@ -145,7 +155,7 @@ export const telemetry: Scenario = {
     ];
 
     const wrap = (byService: Map<string, unknown[]>, outer: string, inner: string) =>
-      [...byService].filter(([, records]) => records.length > 0).map(([service, records]) => ({ resource: resource(service), [outer]: [{ scope: { name: "posthog-pasture" }, [inner]: records }] }));
+      [...byService].filter(([, records]) => records.length > 0).map(([service, records]) => ({ resource: resource(service, version), [outer]: [{ scope: { name: "posthog-pasture" }, [inner]: records }] }));
     const size = (m: Map<string, unknown[]>) => [...m.values()].reduce((sum, records) => sum + records.length, 0);
 
     return {
@@ -153,7 +163,7 @@ export const telemetry: Scenario = {
       otlp: {
         logs: wrap(logs, "scopeLogs", "logRecords"),
         spans: wrap(spans, "scopeSpans", "spans"),
-        metrics: [{ resource: resource("storefront-api"), scopeMetrics: [{ scope: { name: "posthog-pasture" }, metrics }] }],
+        metrics: [{ resource: resource("storefront-api", version), scopeMetrics: [{ scope: { name: "posthog-pasture" }, metrics }] }],
         counts: { logs: size(logs), spans: size(spans), metrics: hours.length * 4 },
       },
     };

@@ -1,5 +1,6 @@
 import { chance, pick, randInt } from "../random";
 import { Session, deviceFor, webProps } from "./session";
+import { recentIncident, type IncidentKind } from "./story";
 import type { CaptureEvent, Scenario, SupportTicket } from "./types";
 
 const PRODUCTS = ["hedgehog mug", "beanie", "tote", "sticker pack", "hoodie"];
@@ -51,6 +52,13 @@ const TOPICS: { topic: string; messages: () => [string, ...string[]] }[] = [
   },
 ];
 
+/** What people write about on the day of an incident. */
+const INCIDENT_TOPICS: Record<IncidentKind, (typeof TOPICS)[number]> = {
+  payments: { topic: "payment_failed", messages: () => [`I ${pick(["can't pay", "tried to pay three times"])}. It says the payment provider isn't answering.`, "Was I charged? My bank shows a pending payment."] },
+  database: { topic: "site_down", messages: () => [`The shop ${pick(["won't load", "is really slow today", "shows an error on every page"])}. Is it just me?`, "It's working again now, thanks."] },
+  ai_provider: { topic: "assistant_down", messages: () => ["The chat assistant keeps saying it can't answer. Can a person help me instead?", "I only wanted to know when my order arrives."] },
+};
+
 export const support: Scenario = {
   id: "support",
   label: "Support tickets",
@@ -76,8 +84,9 @@ export const support: Scenario = {
     if (!token) return { events: [], skipped: "Support is off in this project. Turn it on in PostHog, then run this again." };
 
     const events: CaptureEvent[] = [];
+    const incident = recentIncident(ctx.now, ctx.timingMode);
     const tickets = ctx.users.map((user, index): SupportTicket => {
-      const { topic, messages } = pick(TOPICS);
+      const { topic, messages } = incident && chance(70) ? INCIDENT_TOPICS[incident.kind] : pick(TOPICS);
       const [first, ...later] = messages();
       const visit = new Session({ ...ctx, timingMode: "burst" }, user, {
         index,

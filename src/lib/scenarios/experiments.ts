@@ -1,7 +1,7 @@
 import { buildVariantRates, pickControlVariant } from "../experimentRates";
 import type { FlagValue } from "../posthogIngest";
 import { randomPurchaseProps } from "../purchase";
-import { chance, hashUnit } from "../random";
+import { chance, hashUnit, pick } from "../random";
 import { flagAttributionProps } from "../simulatedUsers";
 import { Session, deviceFor } from "./session";
 import type { Scenario } from "./types";
@@ -105,7 +105,7 @@ export const experiments: Scenario = {
       if (goals.length === 1) {
         if (converts) convert(goals[0].event);
       } else {
-        session.add("pasture_product_viewed", { category: "plushies" });
+        session.add("pasture_product_viewed", { category: pick(["plushies", "apparel", "accessories", "stationery", "drinkware"]) });
         if (draw < rate * 2.2) session.add("pasture_add_to_cart", { qty: 1 });
         if (draw < rate * 1.5) convert("pasture_checkout_started");
         if (converts) convert("pasture_purchase");

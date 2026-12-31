@@ -1,6 +1,7 @@
 import { chance, pick, pickWeighted, randInt } from "../random";
 import { SHOP_PRODUCTS } from "../shopCatalog";
 import { Session, anonymousVisitor, placeFor, deviceFor, webProps } from "./session";
+import { recentIncident } from "./story";
 import type { Scenario } from "./types";
 
 type Props = Record<string, unknown>;
@@ -78,6 +79,8 @@ export const webAnalytics: Scenario = {
   daily: { users: 60 },
   returning: { from: "regulars", pct: 70 },
   build(ctx) {
+    // Pages load slowly for much of the day when the database struggles.
+    const slowPct = Number(ctx.options.slowPct) + (recentIncident(ctx.now, ctx.timingMode)?.kind === "database" ? 30 : 0);
     const events = ctx.users.flatMap((user, index) => {
       const device = deviceFor(user);
       const width = Number(device.$viewport_width);
@@ -94,7 +97,7 @@ export const webAnalytics: Scenario = {
         const url = String(web.$current_url);
         session.add("$pageview", { ...web, ...previous });
 
-        const slow = chance(Number(ctx.options.slowPct));
+        const slow = chance(slowPct);
         const vitals = slow
           ? { $web_vitals_LCP_value: randInt(4100, 7500), $web_vitals_FCP_value: randInt(3100, 5000), $web_vitals_INP_value: randInt(510, 900), $web_vitals_CLS_value: 0.31 }
           : { $web_vitals_LCP_value: randInt(900, 2400), $web_vitals_FCP_value: randInt(500, 1700), $web_vitals_INP_value: randInt(40, 190), $web_vitals_CLS_value: 0.02 };

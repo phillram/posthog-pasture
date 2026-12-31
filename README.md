@@ -122,7 +122,7 @@ Each tour fills one part of PostHog with realistic data. A tour's page lists wha
 | Early access features | Enrollment updates for features at the concept, alpha or beta stage |
 | Survey responses | Shown, sent, dismissed and abandoned events for each running survey |
 | Support tickets | Real tickets in your support inbox, some with follow-up messages |
-| Error tracking | Browser, Node and Python exceptions with stack traces |
+| Error tracking | Browser, Node and Python exceptions with stack traces, including bugs that arrive with a release and get fixed later |
 | Logs, traces and metrics | OpenTelemetry data from three backend services |
 | AI observability | Traces, generations, embeddings, feedback and evaluations |
 | MCP analytics | Tool calls, missing capabilities and agent feedback |
@@ -134,6 +134,8 @@ Survey, early access, support and experiment data has to belong to something tha
 **Experiments:** with **All experiments**, each person joins one experiment. Someone in several at once has one conversion to share between them, which hides the difference between variants. With one flag picked, everyone joins it. A control rate of 20% and a lift of 25% gives a test variant that converts at 25%.
 
 **People who come back:** most tours take some of their people from the "Returning users" tour, so one person can visit, hit an error, chat with the assistant and open a ticket on the same day. They keep the same plan, company, country and usual device. This works for runs within the past day. A run over a longer window uses new people. In the daily job, half of the people in experiments joined in the past two weeks, and they stay in the same experiment. The rules are in `src/lib/scenarios/crowd.ts`.
+
+**Releases and incidents:** the shop ships a release every Tuesday, which sends `pasture_release_deployed` and brings one new bug that is fixed within three weeks. About one day in 14 has an incident lasting two or three hours: payments fail, the database slows down, or the AI provider goes down. It shows in every tour it would affect, such as errors, logs, page speed, AI chats and tickets. Both depend only on the date. They're in `src/lib/scenarios/story.ts`.
 
 **Timing:** visits follow each person's own daytime, with quieter weekends and an occasional busy day. The daily job sends fewer people on quiet days and more on busy ones, and grows slowly from January 2027 until it levels off. The curves are in `src/lib/traffic.ts`.
 

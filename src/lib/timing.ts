@@ -60,7 +60,7 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 /** How far back session start times go. */
-const SPREAD: Record<TimingMode, number> = {
+export const SPREAD: Record<TimingMode, number> = {
   burst: 0,
   "1h": HOUR,
   "1d": DAY,
