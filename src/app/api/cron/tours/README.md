@@ -2,7 +2,7 @@
 
 Runs every tour once a day, so your PostHog project stays full without anyone clicking. Session replay is separate, because a recording needs a real browser: see `.github/workflows/daily-replays.yml`.
 
-Pasture works the same without this job. To leave it out, remove the `crons` block from `vercel.json`.
+Pasture works the same without this job. To leave it out, remove the `schedules` block from `vercel.json`.
 
 ## Setup on Vercel
 
@@ -14,13 +14,17 @@ Pasture works the same without this job. To leave it out, remove the `crons` blo
    | `POSTHOG_HOST` (or `NEXT_PUBLIC_POSTHOG_HOST`) | `https://us.i.posthog.com` or `https://eu.i.posthog.com` |
    | `CRON_SECRET` | A random string. Vercel sends it with each scheduled request |
 
-2. Redeploy. The job runs at 15:00 UTC. Change the time in `vercel.json`.
+2. Redeploy. The job runs daily, starting between 15:00 and 15:15 UTC. Change the time in `vercel.json`.
+
+Vercel runs it only on the production site. The schedule also appears on preview deployments, where it starts switched off.
 
 ## Change what it sends
 
 Each tour in `src/lib/scenarios/` has a `daily` field with the number of people and any options. Options left out use the tour's defaults. That number is for an ordinary day: weekends send fewer people and busy days more, unless the tour sets `steady: true`. It doesn't affect runs from the Tours page.
 
 ## Run it by hand
+
+In Vercel, open **Observability → Schedules**, select `daily-tours`, and click **Run Schedule**. Or send the request yourself:
 
 ```bash
 curl -H "Authorization: Bearer $CRON_SECRET" \
@@ -35,4 +39,4 @@ Any scheduler that can send that request works. It's a `GET` with the `Authoriza
 
 ## Turn it off
 
-Remove the environment variables, or delete the entry from `vercel.json`.
+In Vercel, open **Observability → Schedules** and disable `daily-tours`. To remove it for good, delete the entry from `vercel.json` and redeploy.
