@@ -22,6 +22,9 @@ const CAMPAIGNS: Props[] = [
   { utm_source: "hedgecast", utm_medium: "podcast", utm_campaign: "episode_42", $referrer: "$direct", $referring_domain: "$direct" },
 ];
 
+/** PostHog counts a one-page visit as a bounce only when it lasts under 10 seconds. */
+const BOUNCE_MS = 8_000;
+
 const PAGES: { path: string; title: string }[] = [
   { path: "/shop", title: "Hedgehog shop" },
   { path: "/shop/checkout", title: "Checkout" },
@@ -80,9 +83,8 @@ export const webAnalytics: Scenario = {
       const height = Number(device.$viewport_height);
       const source = chance(Number(ctx.options.campaignPct)) ? pick(CAMPAIGNS) : pickWeighted(SOURCES);
       const visitor = chance(Number(ctx.options.loggedInPct)) ? undefined : anonymousVisitor();
-      const session = new Session(ctx, user, { index, ...visitor, common: { ...device, ...source, ...visitor?.common } });
-
       const bounced = chance(Number(ctx.options.bouncePct));
+      const session = new Session(ctx, user, { index, ...visitor, common: { ...device, ...source, ...visitor?.common }, maxMs: bounced ? BOUNCE_MS : undefined });
       const visits = bounced ? [pick(PAGES)] : Array.from({ length: randInt(2, 6) }, () => pick(PAGES));
       let previous: Props = {};
 
@@ -122,7 +124,6 @@ export const webAnalytics: Scenario = {
         const contentHeight = height * 2.5;
         previous = {
           $prev_pageview_pathname: page.path,
-          $prev_pageview_duration: randInt(4, 180),
           $prev_pageview_last_scroll_percentage: depth,
           $prev_pageview_max_scroll_percentage: depth,
           $prev_pageview_max_scroll: Math.round(contentHeight * depth),
@@ -133,7 +134,18 @@ export const webAnalytics: Scenario = {
 
       const last = visits[visits.length - 1];
       session.add("$pageleave", { ...webProps(ctx.siteUrl, last.path, last.title), ...previous });
-      return session.build();
+
+      // Time on page has to match the timestamps, which exist only now.
+      let openedAt = 0;
+      return session.build().map((event) => {
+        if (event.event !== "$pageview" && event.event !== "$pageleave") return event;
+        const at = Date.parse(event.timestamp);
+        const seconds = (at - openedAt) / 1000;
+        openedAt = at;
+        return "$prev_pageview_pathname" in event.properties
+          ? { ...event, properties: { ...event.properties, $prev_pageview_duration: seconds } }
+          : event;
+      });
     });
     return { events };
   },

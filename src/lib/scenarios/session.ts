@@ -5,18 +5,19 @@ import type { CaptureEvent, ScenarioContext, SimUser } from "./types";
 
 type Props = Record<string, unknown>;
 
+/** `weight` is each place's share of people. */
 const PLACES = [
-  { code: "US", country: "United States", city: "Chicago", region: "Illinois", continent: "NA", lat: 41.88, lon: -87.63, tz: "America/Chicago", lang: "en-US" },
-  { code: "US", country: "United States", city: "Seattle", region: "Washington", continent: "NA", lat: 47.61, lon: -122.33, tz: "America/Los_Angeles", lang: "en-US" },
-  { code: "GB", country: "United Kingdom", city: "Manchester", region: "England", continent: "EU", lat: 53.48, lon: -2.24, tz: "Europe/London", lang: "en-GB" },
-  { code: "DE", country: "Germany", city: "Berlin", region: "Berlin", continent: "EU", lat: 52.52, lon: 13.4, tz: "Europe/Berlin", lang: "de-DE" },
-  { code: "FR", country: "France", city: "Lyon", region: "Auvergne-Rhône-Alpes", continent: "EU", lat: 45.76, lon: 4.84, tz: "Europe/Paris", lang: "fr-FR" },
-  { code: "JP", country: "Japan", city: "Osaka", region: "Osaka", continent: "AS", lat: 34.69, lon: 135.5, tz: "Asia/Tokyo", lang: "ja-JP" },
-  { code: "AU", country: "Australia", city: "Melbourne", region: "Victoria", continent: "OC", lat: -37.81, lon: 144.96, tz: "Australia/Melbourne", lang: "en-AU" },
-  { code: "CA", country: "Canada", city: "Toronto", region: "Ontario", continent: "NA", lat: 43.65, lon: -79.38, tz: "America/Toronto", lang: "en-CA" },
-  { code: "BR", country: "Brazil", city: "São Paulo", region: "São Paulo", continent: "SA", lat: -23.55, lon: -46.63, tz: "America/Sao_Paulo", lang: "pt-BR" },
-  { code: "IN", country: "India", city: "Bengaluru", region: "Karnataka", continent: "AS", lat: 12.97, lon: 77.59, tz: "Asia/Kolkata", lang: "en-IN" },
-  { code: "ZA", country: "South Africa", city: "Cape Town", region: "Western Cape", continent: "AF", lat: -33.92, lon: 18.42, tz: "Africa/Johannesburg", lang: "en-ZA" },
+  { code: "US", country: "United States", city: "Chicago", region: "Illinois", continent: "NA", lat: 41.88, lon: -87.63, tz: "America/Chicago", lang: "en-US", weight: 22 },
+  { code: "US", country: "United States", city: "Seattle", region: "Washington", continent: "NA", lat: 47.61, lon: -122.33, tz: "America/Los_Angeles", lang: "en-US", weight: 14 },
+  { code: "GB", country: "United Kingdom", city: "Manchester", region: "England", continent: "EU", lat: 53.48, lon: -2.24, tz: "Europe/London", lang: "en-GB", weight: 14 },
+  { code: "DE", country: "Germany", city: "Berlin", region: "Berlin", continent: "EU", lat: 52.52, lon: 13.4, tz: "Europe/Berlin", lang: "de-DE", weight: 10 },
+  { code: "FR", country: "France", city: "Lyon", region: "Auvergne-Rhône-Alpes", continent: "EU", lat: 45.76, lon: 4.84, tz: "Europe/Paris", lang: "fr-FR", weight: 8 },
+  { code: "JP", country: "Japan", city: "Osaka", region: "Osaka", continent: "AS", lat: 34.69, lon: 135.5, tz: "Asia/Tokyo", lang: "ja-JP", weight: 3 },
+  { code: "AU", country: "Australia", city: "Melbourne", region: "Victoria", continent: "OC", lat: -37.81, lon: 144.96, tz: "Australia/Melbourne", lang: "en-AU", weight: 6 },
+  { code: "CA", country: "Canada", city: "Toronto", region: "Ontario", continent: "NA", lat: 43.65, lon: -79.38, tz: "America/Toronto", lang: "en-CA", weight: 8 },
+  { code: "BR", country: "Brazil", city: "São Paulo", region: "São Paulo", continent: "SA", lat: -23.55, lon: -46.63, tz: "America/Sao_Paulo", lang: "pt-BR", weight: 6 },
+  { code: "IN", country: "India", city: "Bengaluru", region: "Karnataka", continent: "AS", lat: 12.97, lon: 77.59, tz: "Asia/Kolkata", lang: "en-IN", weight: 7 },
+  { code: "ZA", country: "South Africa", city: "Cape Town", region: "Western Cape", continent: "AF", lat: -33.92, lon: 18.42, tz: "Africa/Johannesburg", lang: "en-ZA", weight: 2 },
 ] as const;
 
 const DEVICES: readonly (readonly [Props, number])[] = [
@@ -35,9 +36,20 @@ const DEVICES: readonly (readonly [Props, number])[] = [
  */
 const WEB_SDK: Props = { $lib: "web", $lib_version: posthogJs.version };
 
+function placeOf(distinctId: string): (typeof PLACES)[number] {
+  const total = PLACES.reduce((sum, place) => sum + place.weight, 0);
+  let roll = hashUnit(`place:${distinctId}`) * total;
+  return PLACES.find((place) => (roll -= place.weight) < 0) ?? PLACES[0];
+}
+
+/** Same time zone on every visit for one person. */
+export function timeZoneFor(distinctId: string): string {
+  return placeOf(distinctId).tz;
+}
+
 /** Same place on every visit for one person. */
 export function placeFor(distinctId: string): Props {
-  const place = PLACES[Math.floor(hashUnit(`place:${distinctId}`) * PLACES.length)];
+  const place = placeOf(distinctId);
   return {
     // Without this, PostHog replaces the location with the sending server's.
     $geoip_disable: true,
@@ -73,6 +85,12 @@ export function anonymousVisitor(): { anonymous: true; distinctId: string; commo
   return { anonymous: true, distinctId: id, common: { $device_id: id, $process_person_profile: false } };
 }
 
+/** Events that an SDK or a server sends by itself, right after the one before. */
+const AUTOMATIC = new Set([
+  "$identify", "$set", "$create_alias", "$feature_flag_called", "$web_vitals", "$$heatmap", "Application Opened",
+  "$ai_span", "$ai_generation", "$ai_trace", "$ai_evaluation", "$mcp_tools_list",
+]);
+
 interface SessionOptions {
   /** Added to every event in the session. */
   common?: Props;
@@ -84,6 +102,8 @@ interface SessionOptions {
   now?: number;
   /** When the last event happened, if it has to be exact. */
   endAt?: number;
+  /** Longest the visit may last, in ms. */
+  maxMs?: number;
   index: number;
 }
 
@@ -119,7 +139,11 @@ export class Session {
 
   build(): CaptureEvent[] {
     const { ctx, options } = this;
-    let stamps = planSessionTimestamps(options.now ?? ctx.now, ctx.timingMode, options.index, this.drafts.length);
+    let stamps = planSessionTimestamps(options.now ?? ctx.now, ctx.timingMode, options.index, this.drafts.length, {
+      timeZone: timeZoneFor(this.user.distinctId),
+      isAutomatic: (i) => AUTOMATIC.has(this.drafts[i].event),
+      maxMs: options.maxMs,
+    });
     if (stamps.length === 0) return [];
     if (options.endAt !== undefined) {
       const shift = options.endAt - Date.parse(stamps[stamps.length - 1]);

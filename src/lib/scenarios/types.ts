@@ -124,8 +124,11 @@ export interface Scenario {
   options: ScenarioOption[];
   defaultUsers: number;
   maxUsers: number;
-  /** How the daily cron runs it. Options left out keep their defaults. */
-  daily: { users: number; options?: Record<string, OptionValue> };
+  /**
+   * How the daily cron runs it, on an ordinary day. Options left out keep their
+   * defaults. Quiet and busy days change the number of people, unless `steady`.
+   */
+  daily: { users: number; options?: Record<string, OptionValue>; steady?: boolean };
   /** Set when the scenario picks its own dates. Shown instead of the timing question. */
   timingNote?: string;
   needsFlags?: boolean;
