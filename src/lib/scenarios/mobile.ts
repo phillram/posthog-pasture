@@ -1,6 +1,7 @@
-import { chance, pick, randInt } from "../random";
+import { chance, pick, pickWeighted, randInt } from "../random";
 import { randomPurchaseProps } from "../purchase";
 import { Session } from "./session";
+import { releaseAt } from "./story";
 import type { Scenario } from "./types";
 
 const PHONES = [
@@ -28,15 +29,18 @@ export const mobile: Scenario = {
   daily: { users: 40 },
   returning: { from: "regulars", pct: 50 },
   build(ctx) {
+    // The app gets a new version with every other release, and people update slowly.
+    const latest = 4 + Math.floor(releaseAt(ctx.now).number / 2);
     const events = ctx.users.flatMap((user, index) => {
-      const version = pick(["3.2.0", "3.2.1", "3.3.0"]);
+      const minor = pickWeighted([[latest, 6], [latest - 1, 3], [latest - 2, 1]] as const);
+      const version = `3.${minor}.0`;
       const app = {
         ...pick(PHONES), $device_type: "Mobile", $app_name: "Hedgehog Shop", $app_namespace: "test.pasture.shop", $app_version: version,
         $app_build: version.replaceAll(".", ""), $network_wifi: chance(60), $network_cellular: chance(60),
       };
       const session = new Session(ctx, user, { index, common: app });
       if (!user.returning && chance(Number(ctx.options.installPct))) session.add("Application Installed", { version });
-      else if (chance(20)) session.add("Application Updated", { previous_version: "3.1.4", version });
+      else if (chance(20)) session.add("Application Updated", { previous_version: `3.${minor - 1}.0`, version });
       session.add("Application Opened", { from_background: chance(40), version });
       if (chance(20)) session.add("pasture_notification_opened", { campaign: pick(["restock", "winter_sale"]) });
 

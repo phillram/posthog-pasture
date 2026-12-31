@@ -1,6 +1,9 @@
-import { chance, pick, pickWeighted } from "../random";
+import { chance, hashHex, hashUnit, pick, pickWeighted, uuidv7 } from "../random";
 import { Session, anonymousVisitor, deviceFor, webProps } from "./session";
-import type { Scenario } from "./types";
+import { SPREAD } from "../timing";
+import { DAY_MS } from "./people";
+import { momentIn, recentIncident, releaseAt, releaseNumber, type IncidentKind } from "./story";
+import type { CaptureEvent, Scenario } from "./types";
 
 type Frame = { fn: string; file: string; line: number; inApp?: boolean; context?: string };
 
@@ -14,7 +17,10 @@ interface Crash {
   path?: string;
 }
 
-// Frames are listed oldest call first, the order PostHog's SDKs send.
+// In every list of bugs, frames go from the oldest call to the newest, the
+// order PostHog's SDKs send.
+
+/** Bugs that nobody has fixed yet. */
 const CRASHES: readonly (readonly [Crash, number])[] = [
   [{
     type: "TypeError", value: () => "Cannot read properties of undefined (reading 'discount')",
@@ -54,15 +60,95 @@ const CRASHES: readonly (readonly [Crash, number])[] = [
   }, 10],
 ];
 
+/** Bugs that arrive with a release and get fixed later. When the list starts over, an old bug comes back. */
+const RELEASE_BUGS: readonly Crash[] = [
+  {
+    type: "RangeError", value: () => "Invalid time value", platform: "web:javascript", handled: false, level: "error", path: "/shop/checkout",
+    frames: [{ fn: "render", file: "shop/deliveryDate.js", line: 22 }, { fn: "formatDate", file: "shop/dates.js", line: 9 }],
+  },
+  {
+    type: "ValidationError", value: () => `Unknown currency: ${pick(["AUD", "BRL", "ZAR"])}`, platform: "node:javascript", handled: true, level: "error",
+    frames: [{ fn: "createOrder", file: "server/orders.ts", line: 51, context: "  const total = convert(cart.total, currency);" }, { fn: "convert", file: "server/currency.ts", line: 14, context: "  throw new ValidationError(`Unknown currency: ${currency}`);" }],
+  },
+  {
+    type: "ReferenceError", value: () => "wishlist is not defined", platform: "web:javascript", handled: false, level: "error", path: "/shop",
+    frames: [{ fn: "onMount", file: "shop/productCard.js", line: 40 }, { fn: "restoreWishlist", file: "shop/wishlist.js", line: 6 }],
+  },
+  {
+    type: "MemoryError", value: () => "could not allocate the export buffer", platform: "python", handled: false, level: "fatal",
+    frames: [{ fn: "export_orders", file: "jobs/exports.py", line: 58, context: "    rows = [serialize(o) for o in orders]" }],
+  },
+  {
+    type: "SyntaxError", value: () => "Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON", platform: "web:javascript", handled: true, level: "warning", path: "/shop/help",
+    frames: [{ fn: "sendMessage", file: "shop/help.js", line: 33 }, { fn: "parseReply", file: "shop/api.js", line: 71 }],
+  },
+  {
+    type: "TimeoutError", value: () => `Search took longer than ${pick([3000, 5000])} ms`, platform: "node:javascript", handled: true, level: "warning",
+    frames: [{ fn: "handleSearch", file: "server/search.ts", line: 27, context: "  const hits = await withTimeout(index.query(text));" }],
+  },
+  {
+    type: "ZeroDivisionError", value: () => "division by zero", platform: "python", handled: false, level: "error",
+    frames: [{ fn: "daily_report", file: "jobs/reports.py", line: 88, context: "    rate = refunds / orders" }],
+  },
+  {
+    type: "QuotaExceededError", value: () => "The cart could not be saved in this browser", platform: "web:javascript", handled: true, level: "warning", path: "/shop",
+    frames: [{ fn: "addToCart", file: "shop/cart.js", line: 19 }, { fn: "saveCart", file: "shop/cart.js", line: 64 }],
+  },
+  {
+    type: "UnicodeDecodeError", value: () => "'utf-8' codec can't decode byte 0xe9", platform: "python", handled: true, level: "error",
+    frames: [{ fn: "import_suppliers", file: "jobs/suppliers.py", line: 30, context: "    text = raw.decode('utf-8')" }],
+  },
+  {
+    type: "DuplicateOrderError", value: () => "This order was already placed", platform: "node:javascript", handled: true, level: "error",
+    frames: [{ fn: "createOrder", file: "server/orders.ts", line: 77, context: "  if (await exists(key)) throw new DuplicateOrderError();" }],
+  },
+];
+
+/** How long after a release its bug is first seen. */
+const FIRST_REPORT_MS = 3_600_000;
+
+interface LiveBug {
+  crash: Crash;
+  weight: number;
+  since: number;
+}
+
+/** Bugs from recent releases. Each is loudest at first and is fixed within 5 to 20 days. */
+export function liveBugs(now: number): LiveBug[] {
+  const latest = releaseAt(now).number;
+  const bugs: LiveBug[] = [];
+  for (let number = Math.max(0, latest - 2); number <= latest; number++) {
+    const { at } = releaseNumber(number);
+    const life = 5 + hashUnit(`bug:${number}`) * 15;
+    const age = (now - at) / DAY_MS;
+    if (now - at > FIRST_REPORT_MS && age < life) bugs.push({ crash: RELEASE_BUGS[number % RELEASE_BUGS.length], weight: 8 + 30 * (1 - age / life), since: at });
+  }
+  return bugs;
+}
+
+/** What an incident throws. A model outage only shows in AI observability. */
+const INCIDENT_CRASHES: Record<IncidentKind, Crash | null> = {
+  payments: {
+    type: "PaymentGatewayError", value: () => `Payment provider returned ${pick([502, 503, 504])}`, platform: "node:javascript", handled: false, level: "fatal",
+    frames: [{ fn: "processCheckout", file: "server/checkout.ts", line: 64, context: "  const charge = await chargeCard(order);" }, { fn: "chargeCard", file: "server/payments.ts", line: 41, context: "  throw new PaymentGatewayError(response.status);" }],
+  },
+  database: {
+    type: "PoolTimeoutError", value: () => "No database connection became free within 10 seconds", platform: "node:javascript", handled: false, level: "fatal",
+    frames: [{ fn: "listProducts", file: "server/products.ts", line: 18, context: "  const db = await pool.acquire();" }, { fn: "acquire", file: "server/pool.ts", line: 36, context: "  throw new PoolTimeoutError(limit);" }],
+  },
+  ai_provider: null,
+};
+
 const LIBS = { "web:javascript": "web", "node:javascript": "posthog-node", python: "posthog-python" } as const;
 
 export const errors: Scenario = {
   id: "errors",
   label: "Error tracking",
   emoji: "🐞",
-  description: "Browser, Node and Python code throws a handful of recurring errors, with stack traces.",
+  description: "Browser, Node and Python code throws recurring errors, new bugs after each release, and a burst during an incident.",
   sends: [
-    "Exceptions that group into about six issues",
+    "About six lasting issues, and new ones that arrive with a release and get fixed later",
+    "On some days, an incident with one loud issue",
     "Handled and unhandled errors at three severity levels",
     "Stack traces, and the page the user was on",
   ],
@@ -76,19 +162,25 @@ export const errors: Scenario = {
   daily: { users: 40 },
   returning: { from: "regulars", pct: 80 },
   build(ctx) {
-    const release = `pasture-${new Date(ctx.now).toISOString().slice(0, 7)}`;
-    const events = ctx.users.flatMap((user, index) => {
-      const crash = ctx.options.spike ? CRASHES[0][0] : pickWeighted(CRASHES);
+    const bugs = liveBugs(ctx.now);
+    const incident = recentIncident(ctx.now, ctx.timingMode);
+    const incidentCrash = incident && INCIDENT_CRASHES[incident.kind];
+    const ordinary = [...CRASHES, ...bugs.map((bug) => [bug.crash, bug.weight] as const)];
+    const events: CaptureEvent[] = ctx.users.flatMap((user, index) => {
+      const inIncident = !ctx.options.spike && incidentCrash !== null && chance(50);
+      const crash = ctx.options.spike ? CRASHES[0][0] : inIncident ? incidentCrash : pickWeighted(ordinary);
       const isWeb = crash.platform === "web:javascript";
       // Errors hit people who aren't logged in too, but only in a browser.
       const visitor = isWeb && chance(50) ? anonymousVisitor() : undefined;
       const common = {
         ...(isWeb ? { ...deviceFor(user), ...webProps(ctx.siteUrl, crash.path ?? "/shop", "Hedgehog shop") } : {}),
         $lib: LIBS[crash.platform],
-        release,
         ...visitor?.common,
       };
-      const session = new Session(ctx, user, { index, ...visitor, common });
+      const releasedAt = bugs.find((bug) => bug.crash === crash)?.since ?? 0;
+      const isNew = ctx.now - releasedAt < SPREAD[ctx.timingMode];
+      const endAt = inIncident ? momentIn(incident!) : isNew ? momentIn({ from: releasedAt + FIRST_REPORT_MS, to: ctx.now }) : undefined;
+      const session = new Session(ctx, user, { index, ...visitor, common, endAt });
       if (isWeb) session.add("$pageview");
 
       const times = chance(Number(ctx.options.repeatPct)) ? 3 : 1;
@@ -117,8 +209,23 @@ export const errors: Scenario = {
           }],
         });
       }
-      return session.build();
+      return session.build().map((event) => ({
+        ...event,
+        properties: { ...event.properties, release: releaseAt(Date.parse(event.timestamp)).version },
+      }));
     });
+
+    const { version, at } = releaseAt(ctx.now);
+    if (ctx.timingMode === "1d" && at <= ctx.now && ctx.now - at < DAY_MS) {
+      events.push({
+        // The same ID on every run, so a release is counted once.
+        uuid: uuidv7(at, hashHex(`release:${version}`, 10)),
+        event: "pasture_release_deployed",
+        distinct_id: "pasture_deploy_bot",
+        timestamp: new Date(at).toISOString(),
+        properties: { ...ctx.tags, $lib: "posthog-node", $process_person_profile: false, version },
+      });
+    }
     return { events };
   },
 };

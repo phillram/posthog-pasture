@@ -1,4 +1,4 @@
-import { chance, hashHex, hashUnit, pick, randInt, uuidv7 } from "../random";
+import { chance, hashHex, hashUnit, pick, pickWeighted, randInt, uuidv7 } from "../random";
 import { ordersPlacedOn } from "../warehouse";
 import { COHORT_WEEKS, COMPANIES, DAY_MS, PLAN_PRICE, companyOf, regularsOn } from "./people";
 import { Session, deviceFor, webProps } from "./session";
@@ -144,8 +144,19 @@ export const accounts: Scenario = {
 
 // ── Surveys ──────────────────────────────────────────────────────────────────
 
-const GOOD_ANSWERS = ["The hedgehogs make it.", "Fast and easy to use.", "Checkout took me ten seconds.", "Nothing to add, I like it."];
-const BAD_ANSWERS = ["The gift card box never works.", "Shipping cost was a surprise.", "Search didn't find the mug.", "Pages feel slow on my phone."];
+const GOOD_ANSWERS = [
+  "The hedgehogs make it.", "Fast and easy to use.", "Checkout took me ten seconds.", "Nothing to add, I like it.",
+  "Delivery was a day early.", "The mug survived my dishwasher.", "Support answered in minutes.", "Please make more colors of the hoodie.", "Easy to find what I wanted.", "My kid sleeps with the plushie now.",
+];
+const BAD_ANSWERS = [
+  "The gift card box never works.", "Shipping cost was a surprise.", "Search didn't find the mug.", "Pages feel slow on my phone.",
+  "The size guide doesn't open.", "My order came without the stickers.", "I had to log in twice.", "Too many emails after one purchase.", "I couldn't tell if my payment went through.", "The beanie was smaller than it looked.",
+];
+
+/** From 1 to 5, the same every day, so a choice that wins keeps winning. */
+function popularity(choice: string): number {
+  return 1 + hashUnit(`choice:${choice}`) * 4;
+}
 
 function answer(question: RemoteSurvey["questions"][number], happy: boolean): unknown {
   switch (question.type) {
@@ -156,10 +167,10 @@ function answer(question: RemoteSurvey["questions"][number], happy: boolean): un
       return happy ? randInt(Math.min(middle + 1, scale), scale) : randInt(lowest, middle);
     }
     case "single_choice":
-      return pick(question.choices ?? ["Other"]);
+      return pickWeighted((question.choices ?? ["Other"]).map((choice) => [choice, popularity(choice)] as const));
     case "multiple_choice": {
       const choices = question.choices ?? ["Other"];
-      const chosen = choices.filter(() => chance(45));
+      const chosen = choices.filter((choice) => chance(15 + 12 * popularity(choice)));
       return chosen.length > 0 ? chosen : [pick(choices)];
     }
     case "link":
@@ -186,7 +197,7 @@ export const surveys: Scenario = {
   ],
   defaultUsers: 40,
   maxUsers: 300,
-  daily: { users: 25 },
+  daily: { users: 60 },
   returning: { from: "regulars", pct: 60 },
   needsRemote: "surveys",
   build(ctx) {
