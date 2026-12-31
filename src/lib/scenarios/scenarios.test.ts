@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { uuidv7 } from "../random";
+import { warehouseRows } from "../warehouse";
 import { SCENARIOS, defaultOptions, findScenario } from "./index";
 import type { RemoteConfig, Scenario, ScenarioContext, SimUser } from "./types";
 
 const NOW = Date.UTC(2026, 5, 15, 12);
+const DAY_MS = 86_400_000;
 
 const REMOTE: RemoteConfig = {
   surveys: [
@@ -202,6 +204,32 @@ describe("retention", () => {
       }
     }
     expect([...ids.values()].every((anonIds) => anonIds.size === 1)).toBe(true);
+  });
+});
+
+describe("purchases from warehouse orders", () => {
+  const run = (now: number, days = 1) =>
+    build("retention", { now, options: { days } }).events.filter((e) => e.event === "pasture_purchase");
+
+  it("sends each finished day's orders once, with the warehouse's ID, person, amount and time", () => {
+    const today = Math.floor(NOW / DAY_MS) * DAY_MS;
+    const orders = warehouseRows("orders", NOW).filter((o) => Date.parse(o.created_at) >= today - 3 * DAY_MS && Date.parse(o.created_at) < today);
+    const sent = run(NOW, 3).map((e) => [e.properties.order_id, e.distinct_id, e.properties.$revenue, e.timestamp]);
+    expect(orders.length).toBeGreaterThan(0);
+    expect(sent.sort()).toEqual(orders.map((o) => [o.id, o.customer_id, o.amount, o.created_at]).sort());
+  });
+
+  it("misses and repeats nothing when the daily job starts late", () => {
+    const ids = [NOW, NOW + DAY_MS + 5 * 3_600_000].flatMap((now) => run(now).map((e) => e.properties.order_id));
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.sort()).toEqual(run(NOW + DAY_MS, 2).map((e) => e.properties.order_id).sort());
+  });
+
+  it("gives an order the same event ID on every run, so PostHog can merge repeats", () => {
+    const ids = run(NOW, 3).map((e) => e.uuid);
+    expect(ids).toEqual(run(NOW, 3).map((e) => e.uuid));
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   });
 });
 

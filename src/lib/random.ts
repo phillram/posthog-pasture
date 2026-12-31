@@ -43,10 +43,16 @@ export function randomHex(bytes: number): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** A UUIDv7 whose embedded time is `atMs`. */
-export function uuidv7(atMs: number): string {
+/** Stable hex for a string, for IDs that must repeat on every run. */
+export function hashHex(text: string, bytes: number): string {
+  let hex = "";
+  for (let i = 0; hex.length < bytes * 2; i++) hex += (hashUnit(`${i}:${text}`) * 4294967296).toString(16).padStart(8, "0");
+  return hex.slice(0, bytes * 2);
+}
+
+/** A UUIDv7 whose embedded time is `atMs`. `rand` is its other 10 bytes, in hex. */
+export function uuidv7(atMs: number, rand = randomHex(10)): string {
   const time = Math.floor(atMs).toString(16).padStart(12, "0");
-  const rand = randomHex(10);
   const variant = ((parseInt(rand[3], 16) & 0x3) | 0x8).toString(16);
   return `${time.slice(0, 8)}-${time.slice(8)}-7${rand.slice(0, 3)}-${variant}${rand.slice(4, 7)}-${rand.slice(7, 19)}`;
 }

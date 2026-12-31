@@ -114,7 +114,7 @@ Each tour fills one part of PostHog with realistic data. A tour's page lists wha
 | --- | --- |
 | Web analytics | Mostly anonymous visitors: pageviews with referrers, UTM tags, devices and countries, web vitals, autocapture, heatmaps, rage and dead clicks |
 | User journeys | Funnels and paths from eight journeys, such as shopping, signing up and asking for help, with a call for each flag you choose |
-| Returning users | Retention, stickiness and lifecycle, from the same people coming back each day |
+| Returning users | Retention, stickiness and lifecycle, from the same people coming back each day, plus a purchase for each [warehouse order](#optional-data-warehouse) |
 | People and identity | Anonymous visitors who sign up, visitors without a profile, aliases |
 | Accounts and revenue | `company` groups, subscriptions, renewals, refunds and cancellations |
 | Mobile app | App lifecycle events and screen views from iOS, Android and React Native |
@@ -219,9 +219,11 @@ Pasture also serves made-up business data that PostHog's data warehouse can impo
 | `/api/warehouse/products` | The demo shop's catalog, with cost and stock | |
 | `/api/warehouse/invoices` | A year of monthly invoices for the twelve companies | Company groups, on `company_key` |
 
+The daily "Returning users" job sends a `pasture_purchase` event for each order placed the day before, with the same `order_id`, person, amount and time. Purchases from other tours, and ones you make in the shop yourself, have no `order_id` and aren't in the warehouse.
+
 Each response is `{ "data": [...], "next": "<url or null>" }`, oldest change first. Pass `updated_since` with an ISO date to get only newer rows.
 
-In PostHog, add a **Custom REST source** and paste this manifest. If you deployed your own copy, change `base_url`.
+In PostHog, add a **Custom REST source** and paste this manifest. With the prefix `pasture`, the tables are named like `custom.pasture.orders`. If you deployed your own copy, change `base_url`.
 
 ```json
 {
