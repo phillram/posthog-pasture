@@ -1,38 +1,16 @@
-import { chance, hashUnit, pick, randInt } from "../random";
-import { randomPurchaseProps } from "../purchase";
+import { chance, hashHex, pick, randInt, uuidv7 } from "../random";
+import { ordersPlacedOn } from "../warehouse";
+import { COHORT_WEEKS, COMPANIES, PLAN_PRICE, WEEK_MS, regularUser } from "./people";
 import { Session, randomDevice, webProps } from "./session";
-import type { CaptureEvent, RemoteSurvey, Scenario, SimUser } from "./types";
+import type { CaptureEvent, RemoteSurvey, Scenario } from "./types";
 
 const DAY_MS = 86_400_000;
-export const WEEK_MS = 7 * DAY_MS;
-export const COHORT_WEEKS = 8;
 
 // ── Retention ────────────────────────────────────────────────────────────────
 
 /** Odds that a regular shows up on a given day, by weeks since they joined. */
 export function returnOdds(weeksSinceJoining: number): number {
   return 12 + 48 * Math.pow(0.7, weeksSinceJoining);
-}
-
-/**
- * The same person on every run: `userNumber` in the group that joined in the
- * week `weekStartMs` falls in. Retention needs IDs that come back.
- */
-export function regularUser(weekIndex: number, userNumber: number): SimUser {
-  const distinctId = `pasture_regular_w${weekIndex}_${String(userNumber).padStart(3, "0")}`;
-  const plan = hashUnit(`plan:${distinctId}`);
-  return {
-    distinctId,
-    flags: {},
-    personProps: {
-      name: distinctId,
-      email: `${distinctId}@pasture.test`,
-      plan: plan < 0.6 ? "free" : plan < 0.9 ? "pro" : "enterprise",
-      signup_date: new Date(weekIndex * WEEK_MS).toISOString(),
-      pasture_simulated: true,
-      pasture_regular: true,
-    },
-  };
 }
 
 export const retention: Scenario = {
@@ -42,14 +20,15 @@ export const retention: Scenario = {
   description: "The same people come back day after day, and each weekly group slowly fades.",
   sends: [
     "Repeat visits from stable users, so retention, stickiness and lifecycle charts fill in",
-    "Feature use, searches and purchases on each visit",
+    "Logins and feature use on each visit",
+    "A shop visit and purchase for each data warehouse order, with the same order ID, person and amount",
   ],
   destinations: [
     { label: "New retention insight", path: "/insights/new?insight=RETENTION" },
     { label: "Cohorts", path: "/cohorts" },
   ],
   options: [
-    { id: "days", type: "number", label: "Days of history", help: "How many past days to fill. Running this twice adds the visits twice.", min: 1, max: 30, unit: "days", presets: [1, 7, 14, 30], default: 14 },
+    { id: "days", type: "number", label: "Days of history", help: "How many past days to fill. Running this twice adds the visits twice, but not the purchases.", min: 1, max: 30, unit: "days", presets: [1, 7, 14, 30], default: 14 },
   ],
   defaultUsers: 80,
   maxUsers: 400,
@@ -78,9 +57,33 @@ export const retention: Scenario = {
           for (let i = 0; i < randInt(1, 4); i++) {
             session.add("pasture_feature_used", { feature: pick(["charts", "reports", "exports", "dashboards", "alerts"]) });
           }
-          if (chance(12)) session.add("pasture_purchase", randomPurchaseProps());
           events.push(...session.build());
         }
+      }
+    }
+
+    // Whole UTC days that have ended. The daily job starts at a slightly
+    // different time each day, so "the last 24 hours" would miss some orders.
+    const today = Math.floor(ctx.now / DAY_MS);
+    for (let day = today - days; day < today; day++) {
+      for (const { row, customer, product, placedAt } of ordersPlacedOn(day, ctx.now)) {
+        const page = (path: string, title: string) => webProps(ctx.siteUrl, path, title);
+        const item = { sku: product.id, price: product.price };
+        const productPage = page(`/shop/product/${product.id}`, product.name);
+        const checkout = page("/shop/checkout", "Checkout");
+        const session = new Session({ ...ctx, timingMode: "1h" }, customer, { index: index++, endAt: placedAt, common: randomDevice() });
+        session.add("$pageview", productPage);
+        session.add("pasture_product_viewed", { ...productPage, ...item });
+        session.add("pasture_add_to_cart", { ...productPage, ...item, qty: row.quantity });
+        session.add("$pageview", checkout);
+        session.add("pasture_checkout_started", { ...checkout, cart_value: row.amount });
+        session.add(
+          "pasture_purchase",
+          { ...checkout, order_id: row.id, item: product.id, items: row.quantity, price: row.amount, currency: row.currency, $revenue: row.amount },
+          // PostHog merges events with the same ID, so running this twice doesn't double the revenue.
+          uuidv7(placedAt, hashHex(row.id, 10))
+        );
+        events.push(...session.build());
       }
     }
     return { events };
@@ -88,19 +91,6 @@ export const retention: Scenario = {
 };
 
 // ── Accounts and revenue ─────────────────────────────────────────────────────
-
-export const COMPANIES = [
-  "Bramble & Co", "Quill Logistics", "Burrow Bank", "Thicket Travel", "Acorn Health", "Mossy Media",
-  "Hollow Tree Homes", "Fernway Foods", "Dewdrop Design", "Nightfall Games", "Hedgerow HR", "Root & Stem",
-].map((name, i) => ({
-  key: `pasture_company_${String(i + 1).padStart(2, "0")}`,
-  name,
-  industry: ["retail", "logistics", "finance", "travel", "healthcare", "media"][i % 6],
-  plan: (["starter", "growth", "enterprise"] as const)[i % 3],
-  employees: [12, 45, 180, 600][i % 4],
-}));
-
-export const PLAN_PRICE = { starter: 49, growth: 299, enterprise: 1499 } as const;
 
 export const accounts: Scenario = {
   id: "accounts",

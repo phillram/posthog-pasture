@@ -2,6 +2,8 @@ import type { FlagValue } from "../posthogIngest";
 import type { TimingMode } from "../timing";
 
 export type CaptureEvent = {
+  /** Set only to make a repeat run replace the event instead of adding another. */
+  uuid?: string;
   event: string;
   distinct_id: string;
   timestamp: string;

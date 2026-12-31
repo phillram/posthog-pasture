@@ -75,6 +75,8 @@ interface SessionOptions {
   distinctId?: string;
   /** Reference time. Defaults to the run's own. */
   now?: number;
+  /** When the last event happened, if it has to be exact. */
+  endAt?: number;
   index: number;
 }
 
@@ -85,7 +87,7 @@ interface SessionOptions {
  * timestamp, so neither can be decided while events are still being added.
  */
 export class Session {
-  private drafts: { event: string; props: Props }[] = [];
+  private drafts: { event: string; props: Props; uuid?: string }[] = [];
   private readonly common: Props;
   private readonly distinctId: string;
 
@@ -101,17 +103,22 @@ export class Session {
     }
   }
 
-  add(event: string, props: Props = {}): this {
-    this.drafts.push({ event, props });
+  add(event: string, props: Props = {}, uuid?: string): this {
+    this.drafts.push({ event, props, uuid });
     return this;
   }
 
   build(): CaptureEvent[] {
     const { ctx, options } = this;
-    const stamps = planSessionTimestamps(options.now ?? ctx.now, ctx.timingMode, options.index, this.drafts.length);
+    let stamps = planSessionTimestamps(options.now ?? ctx.now, ctx.timingMode, options.index, this.drafts.length);
     if (stamps.length === 0) return [];
+    if (options.endAt !== undefined) {
+      const shift = options.endAt - Date.parse(stamps[stamps.length - 1]);
+      stamps = stamps.map((stamp) => new Date(Date.parse(stamp) + shift).toISOString());
+    }
     const sessionId = uuidv7(Date.parse(stamps[0]));
-    return this.drafts.map(({ event, props }, i) => ({
+    return this.drafts.map(({ event, props, uuid }, i) => ({
+      ...(uuid ? { uuid } : {}),
       event,
       distinct_id: this.distinctId,
       timestamp: stamps[i],

@@ -1,6 +1,7 @@
 import { hashUnit } from "./random";
-import { COHORT_WEEKS, COMPANIES, PLAN_PRICE, WEEK_MS, regularUser } from "./scenarios/product";
-import { SHOP_PRODUCTS } from "./shopCatalog";
+import { COHORT_WEEKS, COMPANIES, PLAN_PRICE, WEEK_MS, regularUser } from "./scenarios/people";
+import type { SimUser } from "./scenarios/types";
+import { SHOP_PRODUCTS, type ShopProduct } from "./shopCatalog";
 
 // Made-up business data for PostHog's data warehouse to import. Every value
 // comes from a hash of the row's ID, so a row reads the same on every sync.
@@ -26,6 +27,9 @@ const between = (seed: string, min: number, max: number) => min + Math.floor(has
 interface Order {
   row: WarehouseRow;
   refund: WarehouseRow | null;
+  customer: SimUser;
+  product: ShopProduct;
+  placedAt: number;
 }
 
 function orderFor(day: number, n: number, now: number): Order | null {
@@ -49,6 +53,9 @@ function orderFor(day: number, n: number, now: number): Order | null {
     : ["placed", placedAt] as const;
 
   return {
+    customer,
+    product,
+    placedAt,
     row: {
       id,
       customer_id: customer.distinctId,
@@ -78,17 +85,14 @@ function orderFor(day: number, n: number, now: number): Order | null {
   };
 }
 
+/** Orders placed on one UTC day, counted from 1970, as they stood at `now`. */
+export function ordersPlacedOn(day: number, now: number): Order[] {
+  return Array.from({ length: between(`orders:${day}`, 15, 35) }, (_, i) => orderFor(day, i + 1, now)).filter((order) => order !== null);
+}
+
 function ordersUpTo(now: number): Order[] {
   const today = Math.floor(now / DAY_MS);
-  const orders: Order[] = [];
-  for (let day = today - ORDER_DAYS + 1; day <= today; day++) {
-    const count = between(`orders:${day}`, 15, 35);
-    for (let n = 1; n <= count; n++) {
-      const order = orderFor(day, n, now);
-      if (order) orders.push(order);
-    }
-  }
-  return orders;
+  return Array.from({ length: ORDER_DAYS }, (_, i) => ordersPlacedOn(today - ORDER_DAYS + 1 + i, now)).flat();
 }
 
 /** Everyone who can appear on an order, so no order points at a missing customer. */
