@@ -1,18 +1,10 @@
-import { chance, hashHex, pick, randInt, uuidv7 } from "../random";
-import { weekdayVolume } from "../traffic";
+import { chance, hashHex, hashUnit, pick, randInt, uuidv7 } from "../random";
 import { ordersPlacedOn } from "../warehouse";
-import { COHORT_WEEKS, COMPANIES, PLAN_PRICE, WEEK_MS, regularUser } from "./people";
-import { Session, randomDevice, webProps } from "./session";
+import { COHORT_WEEKS, COMPANIES, DAY_MS, PLAN_PRICE, companyOf, regularsOn } from "./people";
+import { Session, deviceFor, webProps } from "./session";
 import type { CaptureEvent, RemoteSurvey, Scenario } from "./types";
 
-const DAY_MS = 86_400_000;
-
 // ── Retention ────────────────────────────────────────────────────────────────
-
-/** Odds that a regular shows up on a given day, by weeks since they joined. */
-export function returnOdds(weeksSinceJoining: number): number {
-  return 12 + 48 * Math.pow(0.7, weeksSinceJoining);
-}
 
 export const retention: Scenario = {
   id: "retention",
@@ -33,7 +25,7 @@ export const retention: Scenario = {
   ],
   defaultUsers: 80,
   maxUsers: 400,
-  daily: { users: 160, options: { days: 1 }, steady: true },
+  daily: { users: 400, options: { days: 1 }, steady: true },
   timingNote: "Visits are spread over the days of history you picked.",
   build(ctx) {
     const events: CaptureEvent[] = [];
@@ -43,24 +35,18 @@ export const retention: Scenario = {
 
     for (let daysAgo = days - 1; daysAgo >= 0; daysAgo--) {
       const dayEnd = ctx.now - daysAgo * DAY_MS;
-      const currentWeek = Math.floor(dayEnd / WEEK_MS);
-      const weekday = weekdayVolume(Math.floor(dayEnd / DAY_MS));
-      for (let weeksAgo = 0; weeksAgo < COHORT_WEEKS; weeksAgo++) {
-        for (let n = 1; n <= perWeek; n++) {
-          if (!chance(returnOdds(weeksAgo) * weekday)) continue;
-          const user = regularUser(currentWeek - weeksAgo, n);
-          const session = new Session({ ...ctx, timingMode: "1d" }, user, {
-            index: index++,
-            now: dayEnd,
-            common: { ...randomDevice(), ...webProps(ctx.siteUrl, "/dashboard", "Dashboard") },
-          });
-          session.add("pasture_user_logged_in", { method: "email" });
-          session.add("$pageview");
-          for (let i = 0; i < randInt(1, 4); i++) {
-            session.add("pasture_feature_used", { feature: pick(["charts", "reports", "exports", "dashboards", "alerts"]) });
-          }
-          events.push(...session.build());
+      for (const user of regularsOn(dayEnd, perWeek)) {
+        const session = new Session({ ...ctx, timingMode: "1d" }, user, {
+          index: index++,
+          now: dayEnd,
+          common: { ...deviceFor(user), ...webProps(ctx.siteUrl, "/dashboard", "Dashboard") },
+        });
+        session.add("pasture_user_logged_in", { method: "email" });
+        session.add("$pageview");
+        for (let i = 0; i < randInt(1, 4); i++) {
+          session.add("pasture_feature_used", { feature: pick(["charts", "reports", "exports", "dashboards", "alerts"]) });
         }
+        events.push(...session.build());
       }
     }
 
@@ -73,7 +59,7 @@ export const retention: Scenario = {
         const item = { sku: product.id, price: product.price };
         const productPage = page(`/shop/product/${product.id}`, product.name);
         const checkout = page("/shop/checkout", "Checkout");
-        const session = new Session({ ...ctx, timingMode: "1h" }, customer, { index: index++, endAt: placedAt, common: randomDevice() });
+        const session = new Session({ ...ctx, timingMode: "1h" }, customer, { index: index++, endAt: placedAt, common: deviceFor(customer) });
         session.add("$pageview", productPage);
         session.add("pasture_product_viewed", { ...productPage, ...item });
         session.add("pasture_add_to_cart", { ...productPage, ...item, qty: row.quantity });
@@ -115,6 +101,7 @@ export const accounts: Scenario = {
   defaultUsers: 36,
   maxUsers: 300,
   daily: { users: 36 },
+  returning: { from: "regulars", pct: 80 },
   build(ctx) {
     const events: CaptureEvent[] = COMPANIES.map((company) => ({
       event: "$groupidentify",
@@ -129,12 +116,12 @@ export const accounts: Scenario = {
     }));
 
     ctx.users.forEach((user, index) => {
-      const company = COMPANIES[index % COMPANIES.length];
+      const company = user.returning ? companyOf(user.distinctId) : COMPANIES[index % COMPANIES.length];
       const currency = ctx.options.currency === "mixed" ? pick(["USD", "EUR", "GBP"]) : String(ctx.options.currency);
       const amount = PLAN_PRICE[company.plan];
       const session = new Session(ctx, user, {
         index,
-        common: { $groups: { company: company.key }, ...randomDevice() },
+        common: { $groups: { company: company.key }, ...deviceFor(user) },
       });
       session.add("pasture_user_logged_in", { method: "sso" });
       session.add("pasture_feature_used", { feature: pick(["team_invites", "billing", "audit_log"]) });
@@ -200,6 +187,7 @@ export const surveys: Scenario = {
   defaultUsers: 40,
   maxUsers: 300,
   daily: { users: 25 },
+  returning: { from: "regulars", pct: 60 },
   needsRemote: "surveys",
   build(ctx) {
     const running = ctx.remote.surveys.filter(isRunning);
@@ -215,7 +203,7 @@ export const surveys: Scenario = {
           ? { $survey_iteration: survey.current_iteration, $survey_iteration_start_date: survey.current_iteration_start_date }
           : {}),
       };
-      const session = new Session(ctx, user, { index, common: { ...randomDevice(), ...webProps(ctx.siteUrl, "/shop", "Hedgehog shop") } });
+      const session = new Session(ctx, user, { index, common: { ...deviceFor(user), ...webProps(ctx.siteUrl, "/shop", "Hedgehog shop") } });
       session.add("survey shown", base);
 
       const happy = chance(Number(ctx.options.happyPct));
@@ -251,6 +239,7 @@ export const earlyAccess: Scenario = {
   defaultUsers: 20,
   maxUsers: 200,
   daily: { users: 10 },
+  returning: { from: "regulars", pct: 80 },
   needsRemote: "earlyAccessFeatures",
   build(ctx) {
     const features = ctx.remote.earlyAccessFeatures.filter((f) => f.flagKey);
@@ -259,8 +248,9 @@ export const earlyAccess: Scenario = {
     }
     const events = ctx.users.flatMap((user, index) => {
       const feature = features[index % features.length];
-      const enrolled = chance(Number(ctx.options.joinPct));
-      return new Session(ctx, user, { index, common: randomDevice() })
+      // The same person gives the same answer every day.
+      const enrolled = hashUnit(`join:${feature.flagKey}:${user.distinctId}`) * 100 < Number(ctx.options.joinPct);
+      return new Session(ctx, user, { index, common: deviceFor(user) })
         .add("$feature_enrollment_update", {
           $feature_flag: feature.flagKey,
           $feature_enrollment: enrolled,

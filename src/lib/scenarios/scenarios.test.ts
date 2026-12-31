@@ -215,7 +215,7 @@ describe("daily size", () => {
   });
 
   it("leaves tours alone whose people have to match the warehouse, or that notify a team", () => {
-    expect(["retention", "support"].map((id) => dailyUsers(findScenario(id)!, SUNDAY))).toEqual([160, 4]);
+    expect(["retention", "support"].map((id) => dailyUsers(findScenario(id)!, SUNDAY))).toEqual([400, 4]);
   });
 
   it("never passes a tour's own limit", () => {

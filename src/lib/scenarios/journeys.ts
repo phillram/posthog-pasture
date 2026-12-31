@@ -1,7 +1,7 @@
 import { FLOWS, findFlow } from "../journeys";
 import { buildPersonProps, flagAttributionProps, randomProfilePreset, type ProfilePreset } from "../simulatedUsers";
 import type { FlagValue } from "../posthogIngest";
-import { Session, randomDevice } from "./session";
+import { Session, deviceFor } from "./session";
 import type { Scenario } from "./types";
 
 /** The flags one person is exposed to, from the "Flag calls" answer. */
@@ -33,7 +33,8 @@ export const journeys: Scenario = {
   ],
   defaultUsers: 50,
   maxUsers: 500,
-  daily: { users: 50 },
+  daily: { users: 50, options: { profile: "mixed" } },
+  returning: { from: "regulars", pct: 80 },
   needsFlags: true,
   build(ctx) {
     const flows = (ctx.options.flows as string[]).flatMap((id) => findFlow(id) ?? []);
@@ -41,17 +42,23 @@ export const journeys: Scenario = {
     const people: (string | number)[][] = [];
     const flowCounts = new Map<string, number>();
 
-    const events = ctx.users.flatMap((user, index) => {
+    // Someone PostHog already knows can't sign up again.
+    const known = ctx.users.filter((user) => user.returning);
+    const strangers = ctx.users.filter((user) => !user.returning);
+
+    const events = ctx.users.flatMap((_, index) => {
       const flow = flows[index % flows.length];
+      const [first, second] = flow.id === "new_signup" ? [strangers, known] : [known, strangers];
+      const user = (first.shift() ?? second.shift())!;
       const flags = exposedFlags(user.flags, String(ctx.options.flags));
       const preset = profile === "mixed" ? randomProfilePreset() : (profile as ProfilePreset);
       const session = new Session(
         ctx,
-        { ...user, personProps: { ...buildPersonProps(preset, user.distinctId), pasture_journey: true } },
+        { ...user, personProps: { ...(user.returning ? user.personProps : buildPersonProps(preset, user.distinctId)), pasture_journey: true } },
         {
           index,
           common: {
-            ...randomDevice(),
+            ...deviceFor(user),
             pasture_journey_flow: flow.id,
             pasture_journey_user_index: index,
             ...flagAttributionProps(flags),

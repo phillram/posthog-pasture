@@ -1,5 +1,5 @@
 import { chance, pick, pickWeighted } from "../random";
-import { Session, anonymousVisitor, randomDevice, webProps } from "./session";
+import { Session, anonymousVisitor, deviceFor, webProps } from "./session";
 import type { Scenario } from "./types";
 
 type Frame = { fn: string; file: string; line: number; inApp?: boolean; context?: string };
@@ -74,6 +74,7 @@ export const errors: Scenario = {
   defaultUsers: 40,
   maxUsers: 300,
   daily: { users: 40 },
+  returning: { from: "regulars", pct: 80 },
   build(ctx) {
     const release = `pasture-${new Date(ctx.now).toISOString().slice(0, 7)}`;
     const events = ctx.users.flatMap((user, index) => {
@@ -82,7 +83,7 @@ export const errors: Scenario = {
       // Errors hit people who aren't logged in too, but only in a browser.
       const visitor = isWeb && chance(50) ? anonymousVisitor() : undefined;
       const common = {
-        ...(isWeb ? { ...randomDevice(), ...webProps(ctx.siteUrl, crash.path ?? "/shop", "Hedgehog shop") } : {}),
+        ...(isWeb ? { ...deviceFor(user), ...webProps(ctx.siteUrl, crash.path ?? "/shop", "Hedgehog shop") } : {}),
         $lib: LIBS[crash.platform],
         release,
         ...visitor?.common,

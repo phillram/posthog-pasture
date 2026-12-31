@@ -133,6 +133,8 @@ Survey, early access, support and experiment data has to belong to something tha
 
 **Experiments:** with **All experiments**, each person joins one experiment. Someone in several at once has one conversion to share between them, which hides the difference between variants. With one flag picked, everyone joins it. A control rate of 20% and a lift of 25% gives a test variant that converts at 25%.
 
+**People who come back:** most tours take some of their people from the "Returning users" tour, so one person can visit, hit an error, chat with the assistant and open a ticket on the same day. They keep the same plan, company, country and usual device. This works for runs within the past day. A run over a longer window uses new people. In the daily job, half of the people in experiments joined in the past two weeks, and they stay in the same experiment. The rules are in `src/lib/scenarios/crowd.ts`.
+
 **Timing:** visits follow each person's own daytime, with quieter weekends and an occasional busy day. The daily job sends fewer people on quiet days and more on busy ones, and grows slowly from January 2027 until it levels off. The curves are in `src/lib/traffic.ts`.
 
 Every simulated person has a `pasture_tour: true` property. People from the experiments and journeys tours also have `pasture_experiment` or `pasture_journey`. After a run, **People from tours** opens that list in PostHog, where you can delete them.

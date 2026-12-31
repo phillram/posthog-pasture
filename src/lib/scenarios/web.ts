@@ -1,6 +1,6 @@
 import { chance, pick, pickWeighted, randInt } from "../random";
 import { SHOP_PRODUCTS } from "../shopCatalog";
-import { Session, anonymousVisitor, placeFor, randomDevice, webProps } from "./session";
+import { Session, anonymousVisitor, placeFor, deviceFor, webProps } from "./session";
 import type { Scenario } from "./types";
 
 type Props = Record<string, unknown>;
@@ -76,9 +76,10 @@ export const webAnalytics: Scenario = {
   defaultUsers: 50,
   maxUsers: 500,
   daily: { users: 60 },
+  returning: { from: "regulars", pct: 70 },
   build(ctx) {
     const events = ctx.users.flatMap((user, index) => {
-      const device = randomDevice();
+      const device = deviceFor(user);
       const width = Number(device.$viewport_width);
       const height = Number(device.$viewport_height);
       const source = chance(Number(ctx.options.campaignPct)) ? pick(CAMPAIGNS) : pickWeighted(SOURCES);
@@ -171,7 +172,7 @@ export const identity: Scenario = {
   build(ctx) {
     const events = ctx.users.flatMap((user, index) => {
       const anonId = crypto.randomUUID();
-      const common = { ...randomDevice(), ...webProps(ctx.siteUrl, "/shop", "Hedgehog shop"), $device_id: anonId };
+      const common = { ...deviceFor(user), ...webProps(ctx.siteUrl, "/shop", "Hedgehog shop"), $device_id: anonId };
       const session = new Session(ctx, user, { index, common, anonymous: true, distinctId: anonId });
       const signsUp = chance(Number(ctx.options.signupPct));
       const profile = signsUp ? {} : { $process_person_profile: false };
@@ -182,7 +183,7 @@ export const identity: Scenario = {
 
       session.add("$identify", {
         $anon_distinct_id: anonId,
-        $set: { ...user.personProps, pasture_tour: true, $geoip_country_name: placeFor(user.distinctId).$geoip_country_name },
+        $set: { ...user.personProps, country: placeFor(user.distinctId).$geoip_country_code, pasture_tour: true, $geoip_country_name: placeFor(user.distinctId).$geoip_country_name },
         $set_once: { first_seen_on: "shop" },
       });
       session.add("pasture_signup", { source: "organic" });
@@ -226,7 +227,7 @@ export const csp: Scenario = {
   build(ctx) {
     const events = ctx.users.flatMap((user, index) => {
       const page = pick(PAGES);
-      const session = new Session(ctx, user, { index, anonymous: true, common: randomDevice() });
+      const session = new Session(ctx, user, { index, anonymous: true, common: deviceFor(user) });
       const rule = pick(CSP_RULES);
       session.add("$csp_violation", {
         ...webProps(ctx.siteUrl, page.path, page.title),
