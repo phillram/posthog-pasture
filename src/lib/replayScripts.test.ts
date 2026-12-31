@@ -16,7 +16,7 @@ function firstImpossibleStep(steps: ReplayStep[]): string | undefined {
       (page === "home" && (on === "search" || product?.name.toLowerCase().includes(search))) ||
       (page === "product" && ["add-to-cart", "size-guide"].includes(on)) ||
       (page === "checkout" && (["name", "email", "gift-card", "apply-gift-card"].includes(on) || (on === "place-order" && cart > 0))) ||
-      (page === "help" && (["feedback", "send-feedback"].includes(on) || /^faq-[0-2]$/.test(on)));
+      (page === "help" && (["feedback", "feedback-email", "send-feedback"].includes(on) || /^faq-[0-2]$/.test(on)));
     if (!possible) return `${step.on} on the ${page} page`;
     if (on === "search" && step.do === "type") search = step.text;
     if (on === "add-to-cart") cart++;
