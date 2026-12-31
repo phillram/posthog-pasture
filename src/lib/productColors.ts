@@ -22,7 +22,6 @@ export const PRODUCT_COLORS = {
   mobile: "#a2c5ff",
   experiments: "#eab308",
   "early-access": "#a4b999",
-  "product-tours": "#03fb48",
   support: "#87e187",
   telemetry: "#2bfdf4",
   ai: "#da2ffc",

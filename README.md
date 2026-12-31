@@ -121,7 +121,6 @@ Each tour fills one part of PostHog with realistic data. A tour's page lists wha
 | Experiments | Exposures and conversions for one flag or all of them, at the control rate and lift you choose, with results for each variant |
 | Early access features | Enrollment updates for features at the concept, alpha or beta stage |
 | Survey responses | Shown, sent, dismissed and abandoned events for each running survey |
-| Product tours | Step-by-step progress through each live product tour |
 | Support tickets | Real tickets in your support inbox, some with follow-up messages |
 | Error tracking | Browser, Node and Python exceptions with stack traces |
 | Logs, traces and metrics | OpenTelemetry data from three backend services |
@@ -130,7 +129,7 @@ Each tour fills one part of PostHog with realistic data. A tour's page lists wha
 | CSP violations | Content security policy reports |
 | Session replay | Real recordings of six kinds of visitor using the demo shop, different every time |
 
-Survey, product tour, early access, support and experiment data has to belong to something that exists in your project. If nothing is live, the tour says so and sends nothing.
+Survey, early access, support and experiment data has to belong to something that exists in your project. If nothing is live, the tour says so and sends nothing.
 
 **Experiments:** with **All experiments**, each person joins one experiment. Someone in several at once has one conversion to share between them, which hides the difference between variants. With one flag picked, everyone joins it. A control rate of 20% and a lift of 25% gives a test variant that converts at 25%.
 

@@ -43,7 +43,7 @@ export async function runScenario(scenario: Scenario, run: ScenarioRunOptions): 
     flags.forEach((values, i) => (users[i].flags = values));
   }
 
-  const remote: RemoteConfig = { surveys: [], tours: [], earlyAccessFeatures: [], supportToken: null };
+  const remote: RemoteConfig = { surveys: [], earlyAccessFeatures: [], supportToken: null };
   if (scenario.needsRemote) {
     onProgress?.(10, "Reading your project's setup");
     Object.assign(remote, await fetchRemote(scenario.needsRemote, target));

@@ -2,7 +2,7 @@ import type { PosthogTarget } from "../posthogIngest";
 import type { RemoteConfig, RemoteEarlyAccessFeature } from "./types";
 
 /**
- * Read what a tour needs from the project, such as its surveys or product tours,
+ * Read what a tour needs from the project, such as its surveys,
  * from the same public endpoints posthog-js uses. Survey answers sent to an ID
  * that doesn't exist would never show up anywhere.
  */
@@ -18,11 +18,6 @@ export async function fetchRemote(kind: keyof RemoteConfig, target: PosthogTarge
   if (kind === "surveys") {
     const body = await get(`/api/surveys/?token=${token}`);
     return { surveys: (body.surveys as RemoteConfig["surveys"]) ?? [] };
-  }
-  if (kind === "tours") {
-    const body = await get(`/api/product_tours/?token=${token}`);
-    const tours = (body.product_tours as RemoteConfig["tours"]) ?? [];
-    return { tours: tours.map((tour) => ({ ...tour, steps: tour.steps ?? [] })) };
   }
   if (kind === "supportToken") {
     const body = await get(`/array/${token}/config`);

@@ -45,15 +45,6 @@ export interface RemoteSurvey {
   }[];
 }
 
-export interface RemoteTour {
-  id: string;
-  name: string;
-  tour_type?: string;
-  start_date?: string | null;
-  end_date?: string | null;
-  steps: { id: string; type?: string }[];
-}
-
 export interface RemoteEarlyAccessFeature {
   name: string;
   flagKey: string | null;
@@ -63,7 +54,6 @@ export interface RemoteEarlyAccessFeature {
 /** Things that exist in the PostHog project and that some data must refer to. */
 export interface RemoteConfig {
   surveys: RemoteSurvey[];
-  tours: RemoteTour[];
   earlyAccessFeatures: RemoteEarlyAccessFeature[];
   /** Lets a visitor open a support ticket. Null when the project has support turned off. */
   supportToken: string | null;

@@ -244,47 +244,6 @@ export const surveys: Scenario = {
   },
 };
 
-// ── Product tours ────────────────────────────────────────────────────────────
-
-export const productTours: Scenario = {
-  id: "product-tours",
-  label: "Product tours",
-  emoji: "🎈",
-  description: "New users step through your live product tours. Some finish and some leave partway.",
-  sends: ["Tour shown, step shown, step completed, dismissed and completed events"],
-  destinations: [{ label: "Product tours", path: "/product_tours" }],
-  options: [
-    { id: "dropPct", type: "number", label: "Drop-off per step", help: "People who close the tour at each step.", min: 0, max: 90, unit: "%", presets: [5, 15, 40], default: 15 },
-  ],
-  defaultUsers: 40,
-  maxUsers: 300,
-  daily: { users: 25 },
-  needsRemote: "tours",
-  build(ctx) {
-    const live = ctx.remote.tours.filter((tour) => isRunning(tour) && tour.steps.length > 0);
-    if (live.length === 0) return { events: [], skipped: "No product tour is live. Launch one in PostHog, then run this again." };
-
-    const events = ctx.users.flatMap((user, index) => {
-      const tour = live[index % live.length];
-      const base = { $product_tour_id: tour.id, $product_tour_name: tour.name, $product_tour_type: tour.tour_type ?? "tour" };
-      const session = new Session(ctx, user, { index, common: { ...randomDevice(), ...webProps(ctx.siteUrl, "/shop", "Hedgehog shop") } });
-      session.add("product tour shown", { ...base, $product_tour_render_reason: "auto", $product_tour_steps_count: tour.steps.length });
-      for (const [order, step] of tour.steps.entries()) {
-        const stepProps = { ...base, $product_tour_step_id: step.id, $product_tour_step_order: order, $product_tour_step_type: step.type };
-        session.add("product tour step shown", stepProps);
-        if (chance(Number(ctx.options.dropPct))) {
-          session.add("product tour dismissed", { ...stepProps, $product_tour_dismiss_reason: "user_clicked_skip" });
-          return session.build();
-        }
-        session.add("product tour step completed", stepProps);
-      }
-      session.add("product tour completed", { ...base, $product_tour_steps_count: tour.steps.length });
-      return session.build();
-    });
-    return { events };
-  },
-};
-
 // ── Early access ─────────────────────────────────────────────────────────────
 
 export const earlyAccess: Scenario = {
