@@ -64,7 +64,7 @@ export const errors: Scenario = {
   sends: [
     "Exceptions that group into about six issues",
     "Handled and unhandled errors at three severity levels",
-    "Stack traces, releases, and the page the user was on",
+    "Stack traces, and the page the user was on",
   ],
   destinations: [{ label: "Error tracking", path: "/error_tracking" }],
   options: [

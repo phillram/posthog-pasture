@@ -1,3 +1,4 @@
+import posthogJs from "posthog-js/package.json";
 import { hashUnit, pickWeighted, uuidv7 } from "../random";
 import { planSessionTimestamps } from "../timing";
 import type { CaptureEvent, ScenarioContext, SimUser } from "./types";
@@ -27,6 +28,12 @@ const DEVICES: readonly (readonly [Props, number])[] = [
   [{ $browser: "Chrome", $browser_version: 143, $os: "Android", $os_version: "16", $device: "Pixel 10", $device_type: "Mobile", $viewport_width: 412, $viewport_height: 760, $screen_width: 412, $screen_height: 915 }, 9],
   [{ $browser: "Safari", $browser_version: 26, $os: "iOS", $os_version: "26.1", $device: "iPad", $device_type: "Tablet", $viewport_width: 820, $viewport_height: 1060, $screen_width: 820, $screen_height: 1180 }, 3],
 ];
+
+/**
+ * The SDK a visitor's browser would report. The version is the installed one:
+ * PostHog raises a health alert for old versions, so a fixed one would go stale.
+ */
+const WEB_SDK: Props = { $lib: "web", $lib_version: posthogJs.version };
 
 /** Same place on every visit for one person. */
 export function placeFor(distinctId: string): Props {
@@ -95,7 +102,9 @@ export class Session {
     private readonly options: SessionOptions
   ) {
     this.distinctId = options.distinctId ?? user.distinctId;
-    this.common = { ...placeFor(user.distinctId), ...options.common, ...ctx.tags };
+    // Tours for other SDKs set their own $lib, and the web version isn't theirs.
+    const sdk = (options.common?.$lib ?? "web") === "web" ? WEB_SDK : {};
+    this.common = { ...sdk, ...placeFor(user.distinctId), ...options.common, ...ctx.tags };
     if (!options.anonymous) {
       this.add("$identify", { $anon_distinct_id: deviceIdFor(user.distinctId), $set: { ...user.personProps, pasture_tour: true } });
     }
@@ -120,10 +129,9 @@ export class Session {
   }
 }
 
-/** Properties posthog-js puts on every event sent from a page. */
+/** The page properties posthog-js puts on every event. */
 export function webProps(siteUrl: string, path: string, title: string): Props {
   return {
-    $lib: "web",
     $current_url: `${siteUrl}${path}`,
     $host: new URL(siteUrl).host,
     $pathname: path.split("?")[0],
