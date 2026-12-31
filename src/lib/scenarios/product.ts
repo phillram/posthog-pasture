@@ -4,8 +4,8 @@ import { Session, randomDevice, webProps } from "./session";
 import type { CaptureEvent, RemoteSurvey, Scenario, SimUser } from "./types";
 
 const DAY_MS = 86_400_000;
-const WEEK_MS = 7 * DAY_MS;
-const COHORT_WEEKS = 8;
+export const WEEK_MS = 7 * DAY_MS;
+export const COHORT_WEEKS = 8;
 
 // ── Retention ────────────────────────────────────────────────────────────────
 
@@ -18,7 +18,7 @@ export function returnOdds(weeksSinceJoining: number): number {
  * The same person on every run: `userNumber` in the group that joined in the
  * week `weekStartMs` falls in. Retention needs IDs that come back.
  */
-function regularUser(weekIndex: number, userNumber: number): SimUser {
+export function regularUser(weekIndex: number, userNumber: number): SimUser {
   const distinctId = `pasture_regular_w${weekIndex}_${String(userNumber).padStart(3, "0")}`;
   const plan = hashUnit(`plan:${distinctId}`);
   return {
@@ -89,7 +89,7 @@ export const retention: Scenario = {
 
 // ── Accounts and revenue ─────────────────────────────────────────────────────
 
-const COMPANIES = [
+export const COMPANIES = [
   "Bramble & Co", "Quill Logistics", "Burrow Bank", "Thicket Travel", "Acorn Health", "Mossy Media",
   "Hollow Tree Homes", "Fernway Foods", "Dewdrop Design", "Nightfall Games", "Hedgerow HR", "Root & Stem",
 ].map((name, i) => ({
@@ -100,7 +100,7 @@ const COMPANIES = [
   employees: [12, 45, 180, 600][i % 4],
 }));
 
-const PLAN_PRICE = { starter: 49, growth: 299, enterprise: 1499 } as const;
+export const PLAN_PRICE = { starter: 49, growth: 299, enterprise: 1499 } as const;
 
 export const accounts: Scenario = {
   id: "accounts",
