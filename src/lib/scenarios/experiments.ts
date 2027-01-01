@@ -1,15 +1,16 @@
 import { buildVariantRates, pickControlVariant } from "../experimentRates";
 import type { FlagValue } from "../posthogIngest";
-import { randomPurchaseProps } from "../purchase";
+import { productProps, purchaseProps } from "../purchase";
 import { chance, hashUnit, pick, random } from "../random";
+import { SHOP_PRODUCTS, type ShopProduct } from "../shopCatalog";
 import { flagAttributionProps } from "../simulatedUsers";
 import { Session, deviceFor } from "./session";
 import type { Scenario } from "./types";
 
-const GOALS: { event: string; label: string; props: () => Record<string, unknown> }[] = [
-  { event: "pasture_purchase", label: "Purchase", props: randomPurchaseProps },
+const GOALS: { event: string; label: string; props: (product: ShopProduct) => Record<string, unknown> }[] = [
+  { event: "pasture_purchase", label: "Purchase", props: (product) => purchaseProps(product) },
   { event: "pasture_signup", label: "Sign-up", props: () => ({ source: "experiment" }) },
-  { event: "pasture_checkout_started", label: "Checkout started", props: () => ({ cart_value: randomPurchaseProps().price }) },
+  { event: "pasture_checkout_started", label: "Checkout started", props: ({ price }) => ({ cart_value: price }) },
   { event: "pasture_feature_used", label: "Feature used", props: () => ({ feature: "experiment_feature" }) },
   { event: "pasture_form_submitted", label: "Form submitted", props: () => ({ form_name: "experiment_form" }) },
 ];
@@ -100,13 +101,14 @@ export const experiments: Scenario = {
         { index, common: { ...deviceFor(user), ...flagAttributionProps({ [key]: value }) } }
       );
       session.add("$feature_flag_called", { $feature_flag: key, $feature_flag_response: value });
-      const convert = (event: string) => session.add(event, { ...GOALS.find((g) => g.event === event)?.props(), experiment_flag: key });
+      const product = pick(SHOP_PRODUCTS);
+      const convert = (event: string) => session.add(event, { ...GOALS.find((g) => g.event === event)?.props(product), experiment_flag: key });
 
       if (goals.length === 1) {
         if (converts) convert(goals[0].event);
       } else {
-        session.add("pasture_product_viewed", { category: pick(["plushies", "apparel", "accessories", "stationery", "drinkware"]) });
-        if (draw < rate * 2.2) session.add("pasture_add_to_cart", { qty: 1 });
+        session.add("pasture_product_viewed", productProps(product));
+        if (draw < rate * 2.2) session.add("pasture_add_to_cart", { ...productProps(product), qty: 1 });
         if (draw < rate * 1.5) convert("pasture_checkout_started");
         if (converts) convert("pasture_purchase");
         for (const event of ["pasture_signup", "pasture_feature_used", "pasture_form_submitted"]) {
