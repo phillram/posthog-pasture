@@ -1,3 +1,4 @@
+import { productProps, purchaseProps } from "../purchase";
 import { chance, hashHex, hashUnit, pick, pickWeighted, randInt, randomUuid, uuidv7 } from "../random";
 import { ordersPlacedOn } from "../warehouse";
 import { COHORT_WEEKS, COMPANIES, DAY_MS, PLAN_PRICE, companyOf, regularsOn } from "./people";
@@ -56,7 +57,7 @@ export const retention: Scenario = {
     for (let day = today - days; day < today; day++) {
       for (const { row, customer, product, placedAt } of ordersPlacedOn(day, ctx.now)) {
         const page = (path: string, title: string) => webProps(ctx.siteUrl, path, title);
-        const item = { sku: product.id, price: product.price };
+        const item = productProps(product);
         const productPage = page(`/shop/product/${product.id}`, product.name);
         const checkout = page("/shop/checkout", "Checkout");
         const session = new Session({ ...ctx, timingMode: "1h" }, customer, { index: index++, endAt: placedAt, common: deviceFor(customer) });
@@ -67,7 +68,7 @@ export const retention: Scenario = {
         session.add("pasture_checkout_started", { ...checkout, cart_value: row.amount });
         session.add(
           "pasture_purchase",
-          { ...checkout, order_id: row.id, item: product.id, items: row.quantity, price: row.amount, currency: row.currency, $revenue: row.amount },
+          { ...checkout, order_id: row.id, ...purchaseProps(product, Number(row.quantity)) },
           // PostHog merges events with the same ID, so running this twice doesn't double the revenue.
           uuidv7(placedAt, hashHex(row.id, 10))
         );

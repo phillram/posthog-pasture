@@ -225,7 +225,7 @@ Pasture also serves made-up business data that PostHog's data warehouse can impo
 | `/api/warehouse/products` | The demo shop's catalog, with cost and stock | |
 | `/api/warehouse/invoices` | A year of monthly invoices for the twelve companies | Company groups, on `company_key` |
 
-The daily "Returning users" job sends a `pasture_purchase` event for each order placed the day before, with the same `order_id`, person, amount and time. Purchases from other tours, and ones you make in the shop yourself, have no `order_id` and aren't in the warehouse.
+The daily "Returning users" job sends a `pasture_purchase` event for each order placed the day before, with the same `order_id`, person, amount and time. Purchases from other tours, and ones you make in the shop yourself, have no `order_id` and aren't in the warehouse. Every purchase is of a product from the shop's catalog, at its price.
 
 Each response is `{ "data": [...], "next": "<url or null>" }`, oldest change first. Pass `updated_since` with an ISO date to get only newer rows.
 

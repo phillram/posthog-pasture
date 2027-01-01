@@ -1,16 +1,15 @@
-import { randomPurchaseProps } from "./purchase";
+import { productProps, purchaseProps } from "./purchase";
 import { pick } from "./random";
+import { SHOP_PRODUCTS, type ShopProduct } from "./shopCatalog";
 
 // ── Step + Flow types ────────────────────────────────────────────────────────
 
 export interface JourneyStep {
   /** PostHog event name. Custom events are prefixed `pasture_`. */
   event: string;
-  /** Static properties for this step. Dynamic properties (e.g. random
-   *  purchase amount) are produced via `dynamicProps`. */
   props?: Record<string, unknown>;
-  /** Per-user runtime property generator. Result is merged over `props`. */
-  dynamicProps?: () => Record<string, unknown>;
+  /** Properties that differ per person, merged over `props`. `product` is the one this person came for. */
+  dynamicProps?: (product: ShopProduct) => Record<string, unknown>;
 }
 
 export interface Flow {
@@ -24,7 +23,6 @@ export interface Flow {
 
 // ── Catalog helpers ──────────────────────────────────────────────────────────
 
-const PRODUCT_CATEGORIES = ["plushies", "apparel", "accessories", "stationery", "drinkware"];
 const SEARCH_QUERIES = [
   "hedgehog plushie",
   "limited edition mug",
@@ -37,14 +35,11 @@ const SEARCH_QUERIES = [
 ];
 const SUPPORT_SUBJECTS = ["Order not received", "Refund request", "Account access", "Bug report"];
 
-function productProps(): Record<string, unknown> {
-  const merch = randomPurchaseProps();
-  return {
-    sku: merch.item,
-    category: pick(PRODUCT_CATEGORIES),
-    price: merch.price,
-  };
-}
+const BROWSED: JourneyStep = { event: "pasture_product_viewed", dynamicProps: () => productProps(pick(SHOP_PRODUCTS)) };
+const VIEWED: JourneyStep = { event: "pasture_product_viewed", dynamicProps: productProps };
+const ADDED_TO_CART: JourneyStep = { event: "pasture_add_to_cart", dynamicProps: (product) => ({ ...productProps(product), qty: 1 }) };
+const CHECKOUT_STARTED: JourneyStep = { event: "pasture_checkout_started", dynamicProps: ({ price }) => ({ cart_value: price }) };
+const PURCHASED: JourneyStep = { event: "pasture_purchase", dynamicProps: (product) => purchaseProps(product) };
 
 function pageview(path: string): JourneyStep {
   return {
@@ -69,11 +64,11 @@ export const FLOWS: Flow[] = [
       { event: "pasture_user_logged_in", props: { method: "email" } },
       pageview("/"),
       pageview("/products"),
-      { event: "pasture_product_viewed", dynamicProps: productProps },
-      { event: "pasture_add_to_cart", dynamicProps: () => ({ ...productProps(), qty: 1 }) },
+      VIEWED,
+      ADDED_TO_CART,
       pageview("/checkout"),
-      { event: "pasture_checkout_started", dynamicProps: () => ({ cart_value: randomPurchaseProps().price }) },
-      { event: "pasture_purchase", dynamicProps: () => randomPurchaseProps() },
+      CHECKOUT_STARTED,
+      PURCHASED,
       { event: "pasture_user_logged_out" },
     ],
   },
@@ -86,9 +81,9 @@ export const FLOWS: Flow[] = [
       { event: "pasture_user_logged_in", props: { method: "email" } },
       pageview("/"),
       pageview("/products"),
-      { event: "pasture_product_viewed", dynamicProps: productProps },
-      { event: "pasture_product_viewed", dynamicProps: productProps },
-      { event: "pasture_product_viewed", dynamicProps: productProps },
+      BROWSED,
+      BROWSED,
+      BROWSED,
       { event: "pasture_user_logged_out" },
     ],
   },
@@ -117,8 +112,8 @@ export const FLOWS: Flow[] = [
       pageview("/"),
       { event: "pasture_search_performed", dynamicProps: () => ({ query: pick(SEARCH_QUERIES) }) },
       pageview("/search"),
-      { event: "pasture_product_viewed", dynamicProps: productProps },
-      { event: "pasture_product_viewed", dynamicProps: productProps },
+      BROWSED,
+      BROWSED,
       { event: "pasture_user_logged_out" },
     ],
   },
@@ -130,10 +125,10 @@ export const FLOWS: Flow[] = [
     steps: [
       { event: "pasture_user_logged_in", props: { method: "email" } },
       pageview("/products"),
-      { event: "pasture_product_viewed", dynamicProps: productProps },
-      { event: "pasture_add_to_cart", dynamicProps: () => ({ ...productProps(), qty: 1 }) },
+      VIEWED,
+      ADDED_TO_CART,
       pageview("/cart"),
-      { event: "pasture_checkout_started", dynamicProps: () => ({ cart_value: randomPurchaseProps().price }) },
+      CHECKOUT_STARTED,
       { event: "pasture_user_logged_out" },
     ],
   },
@@ -179,10 +174,10 @@ export const FLOWS: Flow[] = [
       { event: "pasture_feature_used", props: { feature: "charts" } },
       { event: "pasture_feature_used", props: { feature: "dashboards" } },
       pageview("/products"),
-      { event: "pasture_product_viewed", dynamicProps: productProps },
-      { event: "pasture_add_to_cart", dynamicProps: () => ({ ...productProps(), qty: 1 }) },
+      VIEWED,
+      ADDED_TO_CART,
       pageview("/checkout"),
-      { event: "pasture_purchase", dynamicProps: () => randomPurchaseProps() },
+      PURCHASED,
       { event: "pasture_feature_used", props: { feature: "reports" } },
       { event: "pasture_user_logged_out" },
     ],

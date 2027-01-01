@@ -1,4 +1,6 @@
 import { FLOWS, findFlow } from "../journeys";
+import { pick } from "../random";
+import { SHOP_PRODUCTS } from "../shopCatalog";
 import { buildPersonProps, flagAttributionProps, randomProfilePreset, type ProfilePreset } from "../simulatedUsers";
 import type { FlagValue } from "../posthogIngest";
 import { Session, deviceFor } from "./session";
@@ -68,7 +70,8 @@ export const journeys: Scenario = {
       for (const [key, value] of Object.entries(flags)) {
         session.add("$feature_flag_called", { $feature_flag: key, $feature_flag_response: value });
       }
-      for (const step of flow.steps) session.add(step.event, { ...step.props, ...step.dynamicProps?.() });
+      const product = pick(SHOP_PRODUCTS);
+      for (const step of flow.steps) session.add(step.event, { ...step.props, ...step.dynamicProps?.(product) });
 
       const built = session.build();
       flowCounts.set(flow.label, (flowCounts.get(flow.label) ?? 0) + 1);

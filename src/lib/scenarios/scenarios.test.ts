@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { uuidv7 } from "../random";
+import { findProduct } from "../shopCatalog";
 import { warehouseRows } from "../warehouse";
 import { SCENARIOS, dailyUsers, defaultOptions, findScenario } from "./index";
 import type { RemoteConfig, Scenario, ScenarioContext, SimUser } from "./types";
@@ -243,6 +244,32 @@ describe("retention", () => {
       }
     }
     expect([...ids.values()].every((anonIds) => anonIds.size === 1)).toBe(true);
+  });
+});
+
+describe("shop purchases", () => {
+  const users = Array.from({ length: 200 }, (_, i) => ({ distinctId: `u${i}`, personProps: {}, flags: { exp: i % 2 ? "test" : "control" } }));
+
+  it.each(["journeys", "experiments", "mobile", "retention"])("in %s are of products the shop sells, at its prices", (id) => {
+    const scenario = findScenario(id)!;
+    const sold = build(id, { users, options: { ...defaultOptions(scenario), days: 1 } }).events.filter((e) => e.event === "pasture_purchase");
+    expect(sold.length).toBeGreaterThan(5);
+    for (const { properties } of sold) {
+      const product = findProduct(String(properties.item));
+      expect(properties.price).toBeCloseTo(product!.price * Number(properties.items), 2);
+      expect(properties.$revenue).toBe(properties.price);
+    }
+  });
+
+  it.each(["journeys", "experiments"])("in %s are of the product that person looked at and put in the cart", (id) => {
+    const { events } = build(id, { users });
+    const buyers = new Set(events.filter((e) => e.event === "pasture_purchase").map((e) => e.distinct_id));
+    expect(buyers.size).toBeGreaterThan(0);
+    for (const buyer of buyers) {
+      const about = (name: string, key: string) => events.filter((e) => e.distinct_id === buyer && e.event === name).map((e) => e.properties[key]);
+      const [item] = about("pasture_purchase", "item");
+      expect([about("pasture_product_viewed", "sku"), about("pasture_add_to_cart", "sku")]).toEqual([[item], [item]]);
+    }
   });
 });
 
