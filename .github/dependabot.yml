@@ -1,0 +1,47 @@
+# Opens pull requests for new dependency versions. Security fixes don't wait for
+# the schedule or the cooldown, but they have to be turned on in the repository's settings.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Time for a bad release to be noticed and pulled before it gets here.
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    commit-message:
+      prefix: chore
+    groups:
+      routine:
+        update-types: [minor, patch]
+      # These only work when their major versions match.
+      next-and-react:
+        patterns: [next, eslint-config-next, react, react-dom, "@types/react", "@types/react-dom"]
+        update-types: [major]
+      tailwind:
+        patterns: [tailwindcss, "@tailwindcss/*"]
+        update-types: [major]
+    ignore:
+      # eslint-config-next doesn't support ESLint 10 or TypeScript 7 yet. Remove these when it does.
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # Has to match the Node.js version in .nvmrc.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+    groups:
+      actions:
+        patterns: ["*"]
