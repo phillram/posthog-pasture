@@ -42,6 +42,7 @@ npm start
 npm run lint       # ESLint, with the Next.js config
 npm run typecheck  # tsc --noEmit
 npm test           # Vitest, over the pure modules in src/lib
+npm run test:browser  # Playwright, against the build, with a fake PostHog
 ```
 
 ---
