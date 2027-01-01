@@ -1,4 +1,4 @@
-import { chance, hashHex, hashUnit, pick, pickWeighted, randInt, uuidv7 } from "../random";
+import { chance, hashHex, hashUnit, pick, pickWeighted, randInt, randomUuid, uuidv7 } from "../random";
 import { ordersPlacedOn } from "../warehouse";
 import { COHORT_WEEKS, COMPANIES, DAY_MS, PLAN_PRICE, companyOf, regularsOn } from "./people";
 import { Session, deviceFor, webProps } from "./session";
@@ -209,7 +209,7 @@ export const surveys: Scenario = {
       const base = {
         $survey_id: survey.id,
         $survey_name: survey.name,
-        $survey_submission_id: crypto.randomUUID(),
+        $survey_submission_id: randomUuid(),
         ...(survey.current_iteration
           ? { $survey_iteration: survey.current_iteration, $survey_iteration_start_date: survey.current_iteration_start_date }
           : {}),

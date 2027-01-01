@@ -5,7 +5,7 @@
 // profile shape, same country pool.
 
 import { posthogAppUrl } from "./posthogApp";
-import { pick } from "./random";
+import { pick, randInt } from "./random";
 
 // ── Person profile presets ───────────────────────────────────────────────────
 
@@ -27,11 +27,11 @@ export function randomProfilePreset(): ProfilePreset {
  */
 export function buildPersonProps(
   preset: ProfilePreset,
-  username: string
+  username: string,
+  now = Date.now()
 ): Record<string, unknown> {
   const country = pick(COUNTRIES);
-  const daysAgo = Math.floor(Math.random() * 365) + 1;
-  const signupDate = new Date(Date.now() - daysAgo * 86_400_000).toISOString();
+  const signupDate = new Date(now - randInt(1, 365) * 86_400_000).toISOString();
   const base = {
     name: username,
     email: `${username}@pasture.test`,
@@ -40,16 +40,16 @@ export function buildPersonProps(
     pasture_simulated: true,
   };
   if (preset === "casual") {
-    return { ...base, plan: "free", monthly_sessions: Math.floor(Math.random() * 5) + 1 };
+    return { ...base, plan: "free", monthly_sessions: randInt(1, 5) };
   }
   if (preset === "power_user") {
-    return { ...base, plan: "pro", monthly_sessions: Math.floor(Math.random() * 30) + 20 };
+    return { ...base, plan: "pro", monthly_sessions: randInt(20, 49) };
   }
   return {
     ...base,
     plan: "enterprise",
-    monthly_sessions: Math.floor(Math.random() * 100) + 50,
-    seats: Math.floor(Math.random() * 50) + 10,
+    monthly_sessions: randInt(50, 149),
+    seats: randInt(10, 59),
   };
 }
 

@@ -65,6 +65,7 @@ export const telemetry: Scenario = {
   maxUsers: 200,
   daily: { users: 60 },
   returning: { from: "regulars", pct: 80 },
+  liveOnly: true,
   timingNote: "Telemetry covers the past day, because PostHog doesn\'t accept older logs.",
   build(ctx) {
     const { version } = releaseAt(ctx.now);

@@ -54,7 +54,7 @@ export const journeys: Scenario = {
       const preset = profile === "mixed" ? randomProfilePreset() : (profile as ProfilePreset);
       const session = new Session(
         ctx,
-        { ...user, personProps: { ...(user.returning ? user.personProps : buildPersonProps(preset, user.distinctId)), pasture_journey: true } },
+        { ...user, personProps: { ...(user.returning ? user.personProps : buildPersonProps(preset, user.distinctId, ctx.now)), pasture_journey: true } },
         {
           index,
           common: {

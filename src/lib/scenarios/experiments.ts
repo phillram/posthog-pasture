@@ -1,7 +1,7 @@
 import { buildVariantRates, pickControlVariant } from "../experimentRates";
 import type { FlagValue } from "../posthogIngest";
 import { randomPurchaseProps } from "../purchase";
-import { chance, hashUnit, pick } from "../random";
+import { chance, hashUnit, pick, random } from "../random";
 import { flagAttributionProps } from "../simulatedUsers";
 import { Session, deviceFor } from "./session";
 import type { Scenario } from "./types";
@@ -91,7 +91,7 @@ export const experiments: Scenario = {
       const variant = String(value);
       const rate = rateFor(key, variant);
       // One draw for the shopping funnel, so nobody buys without a cart.
-      const draw = Math.random() * 100;
+      const draw = random() * 100;
       const converts = draw < rate;
 
       const session = new Session(

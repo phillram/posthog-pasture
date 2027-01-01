@@ -1,5 +1,5 @@
 import posthogJs from "posthog-js/package.json";
-import { chance, hashUnit, pickWeighted, uuidv7 } from "../random";
+import { chance, hashUnit, pickWeighted, randomUuid, uuidv7 } from "../random";
 import { planSessionTimestamps } from "../timing";
 import type { CaptureEvent, ScenarioContext, SimUser } from "./types";
 
@@ -84,7 +84,7 @@ function deviceIdFor(distinctId: string): string {
 
 /** Session options for a visitor who never logs in. PostHog makes no person for them. */
 export function anonymousVisitor(): { anonymous: true; distinctId: string; common: Props } {
-  const id = crypto.randomUUID();
+  const id = randomUuid();
   return { anonymous: true, distinctId: id, common: { $device_id: id, $process_person_profile: false } };
 }
 

@@ -26,7 +26,7 @@ export function gatherCrowd({ returning }: Pick<Scenario, "returning">, request:
     : [];
   for (let i = people.length; i < count; i++) {
     const distinctId = generateUsername(i);
-    people.push({ distinctId, personProps: buildPersonProps(randomProfilePreset(), distinctId), flags: {} });
+    people.push({ distinctId, personProps: buildPersonProps(randomProfilePreset(), distinctId, now), flags: {} });
   }
   return people;
 }

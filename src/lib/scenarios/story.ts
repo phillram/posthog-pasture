@@ -1,4 +1,4 @@
-import { hashUnit } from "../random";
+import { hashUnit, random } from "../random";
 import type { TimingMode } from "../timing";
 import { DAY_MS, WEEK_MS } from "./people";
 
@@ -52,5 +52,5 @@ export function recentIncident(now: number, timingMode: TimingMode): Incident | 
 
 /** A random moment during something, for an event that has to fall inside it. */
 export function momentIn({ from, to }: { from: number; to: number }): number {
-  return from + Math.floor(Math.random() * (to - from));
+  return from + Math.floor(random() * (to - from));
 }
