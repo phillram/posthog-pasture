@@ -80,9 +80,15 @@ export async function connect(page: Page, project: string): Promise<void> {
 }
 
 export async function submitKey(page: Page, project: string): Promise<void> {
-  await page.getByPlaceholder(/^phc_/).fill(project);
-  await page.getByRole("button", { name: "Connect & Continue" }).click();
-  await page.waitForURL("**/login");
+  const key = page.getByPlaceholder(/^phc_/);
+  // The form ignores what is typed before React has loaded, so try until it's accepted.
+  await expect(async () => {
+    if (new URL(page.url()).pathname === "/login") return;
+    await key.fill("", { timeout: 1_000 });
+    await key.fill(project, { timeout: 1_000 });
+    await page.getByRole("button", { name: "Connect & Continue" }).click({ timeout: 1_000 });
+    await page.waitForURL("**/login", { timeout: 3_000 });
+  }).toPass({ timeout: 20_000 });
 }
 
 /** Send a custom event from the Events page. */
