@@ -1,5 +1,6 @@
+import { generateUsername } from "../animalNames";
 import { hashUnit, randInt } from "../random";
-import { buildPersonProps, generateUsername, randomProfilePreset } from "../simulatedUsers";
+import { buildPersonProps, randomProfilePreset } from "../simulatedUsers";
 import type { TimingMode } from "../timing";
 import { DAY_MS, dailyVisitor, regularsOn } from "./people";
 import type { Scenario, SimUser } from "./types";

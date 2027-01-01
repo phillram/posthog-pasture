@@ -1,16 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPersonProps, generateUsername } from "./simulatedUsers";
-
-describe("generateUsername", () => {
-  it("pads the index to three digits and offsets it by one", () => {
-    expect(generateUsername(0)).toMatch(/^pasture_[a-z]+_[a-z]+_001$/);
-    expect(generateUsername(41)).toMatch(/_042$/);
-  });
-
-  it("keeps a four-digit suffix past user 999 instead of truncating", () => {
-    expect(generateUsername(999)).toMatch(/_1000$/);
-  });
-});
+import { buildPersonProps } from "./simulatedUsers";
 
 describe("buildPersonProps", () => {
   it.each([

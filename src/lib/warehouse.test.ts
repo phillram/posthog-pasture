@@ -40,6 +40,12 @@ describe("warehouse feed", () => {
     }
   });
 
+  it("sends the new email of customers PostHog imported under their old one", () => {
+    const later = Date.parse("2027-01-02T00:00:00Z");
+    const lastSeen = Date.parse("2026-12-31T00:00:00Z");
+    expect(warehouseRows("customers", later, lastSeen)).toEqual(warehouseRows("customers", later));
+  });
+
   it("only refers to rows that exist, and never dates one in the future", () => {
     const ids = (table: "customers" | "products" | "orders") => new Set(warehouseRows(table, NOW).map((r) => r.id));
     const [customers, products, orders] = [ids("customers"), ids("products"), ids("orders")];
