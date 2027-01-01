@@ -107,6 +107,9 @@ function ordersUpTo(now: number): Order[] {
   return Array.from({ length: ORDER_DAYS }, (_, i) => ordersPlacedOn(today - ORDER_DAYS + 1 + i, now)).flat();
 }
 
+/** When customers got animal names. PostHog re-imports a row only when `updated_at` moves. */
+const RENAMED_AT = Date.UTC(2027, 0, 1, 19);
+
 /** Everyone who can appear on an order, so no order points at a missing customer. */
 function customers(now: number): WarehouseRow[] {
   const lastWeek = Math.floor(now / WEEK_MS);
@@ -122,7 +125,7 @@ function customers(now: number): WarehouseRow[] {
         plan: String(personProps.plan),
         company_key: companyOf(distinctId).key,
         created_at: iso(week * WEEK_MS),
-        updated_at: iso(week * WEEK_MS),
+        updated_at: iso(now < RENAMED_AT ? week * WEEK_MS : Math.max(week * WEEK_MS, RENAMED_AT)),
       });
     }
   }

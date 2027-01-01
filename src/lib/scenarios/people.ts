@@ -1,3 +1,4 @@
+import { lastingUsername } from "../animalNames";
 import { hashUnit } from "../random";
 import { weekdayVolume } from "../traffic";
 import type { SimUser } from "./types";
@@ -18,9 +19,10 @@ export function regularsIn(weekIndex: number): number {
 /** The profile a person keeps for good. */
 function lastingProps(distinctId: string, joinedAt: number): Record<string, unknown> {
   const plan = hashUnit(`plan:${distinctId}`);
+  const username = lastingUsername(distinctId);
   return {
-    name: distinctId,
-    email: `${distinctId}@pasture.test`,
+    name: username,
+    email: `${username}@pasture.test`,
     plan: plan < 0.6 ? "free" : plan < 0.9 ? "pro" : "enterprise",
     signup_date: new Date(joinedAt).toISOString(),
     pasture_simulated: true,

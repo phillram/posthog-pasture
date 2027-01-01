@@ -101,7 +101,7 @@ export const support: Scenario = {
         widgetSessionId: crypto.randomUUID(),
         sessionId: String(visit[0].properties.$session_id),
         name: String(user.personProps.name ?? user.distinctId),
-        email: `${user.distinctId}@pasture.test`,
+        email: String(user.personProps.email),
         url: `${ctx.siteUrl}/shop/help`,
         messages: chance(Number(ctx.options.followUpPct)) ? [first, ...later] : [first],
       };
