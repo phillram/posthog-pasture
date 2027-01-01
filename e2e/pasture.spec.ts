@@ -71,12 +71,11 @@ for (const flags of ["blocked", "silent"] as const) {
   test(`the Flags page says so when the flag request is ${flags}`, async ({ page, posthog }) => {
     // Blocked from the start, so there are no saved values to fall back on.
     posthog.flags = "blocked";
-    await page.clock.install();
     await connect(page, PROJECT_A);
     posthog.flags = flags;
     await page.goto("/flags");
-    await page.clock.runFor(10_000);
-    await expect(page.getByText("PostHog never answered the flag request.")).toBeVisible();
+    // posthog-js waits a few seconds before it gives up on a silent request.
+    await expect(page.getByText("PostHog never answered the flag request.")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText("Waiting for flags to load")).toBeHidden();
   });
 }

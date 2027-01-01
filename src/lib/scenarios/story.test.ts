@@ -46,7 +46,8 @@ describe("incidents", () => {
   });
 
   it("reach logs, tickets and AI chats on the same day", () => {
-    const failures = (id: string, now: number) => JSON.stringify(build(id, now)).match(/"ERROR"|payment_failed|"\$ai_is_error":true/g)?.length ?? 0;
+    // With 200 people, chance alone failed this about once in 80 runs.
+    const failures = (id: string, now: number) => JSON.stringify(build(id, now, 1_000)).match(/"ERROR"|payment_failed|"\$ai_is_error":true/g)?.length ?? 0;
     for (const [id, kind] of [["telemetry", "database"], ["support", "payments"], ["ai", "ai_provider"]] as const) {
       let quiet = jobDuring(kind);
       while (recentIncident(quiet, "1d")) quiet += DAY_MS;
