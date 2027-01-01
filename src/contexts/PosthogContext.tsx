@@ -262,7 +262,9 @@ export function PosthogProvider({ children }: { children: React.ReactNode }) {
         setLastRequestError({ status, message, at: Date.now() });
       },
       loaded: (ph) => {
-        ph.onFeatureFlags((_flags, variants) => {
+        ph.onFeatureFlags((_flags, variants, context) => {
+          // Also called when the request fails, for example in an ad blocker.
+          const failed = Boolean(context?.errorsLoading) && Object.keys(variants).length === 0;
           // Only fire $feature_flag_called events when explicitly requested
           // (e.g. when the user logs in with "Apply feature flags" enabled)
           if (fireFlagEventsRef.current) {
@@ -276,18 +278,20 @@ export function PosthogProvider({ children }: { children: React.ReactNode }) {
           }
           setFeatureFlags(variants);
           setFlagsReady(true);
-          setFlagsFailed(false);
+          setFlagsFailed(failed);
           if (flagsWatchdogRef.current) {
             clearTimeout(flagsWatchdogRef.current);
             flagsWatchdogRef.current = null;
           }
           if (logFlagsReadyRef.current) {
             logFlagsReadyRef.current = false;
-            addLogRef.current({
-              type: "flag",
-              name: "Feature Flags Ready",
-              properties: variants as Record<string, unknown>,
-            });
+            if (!failed) {
+              addLogRef.current({
+                type: "flag",
+                name: "Feature Flags Ready",
+                properties: variants as Record<string, unknown>,
+              });
+            }
           }
         });
       },
