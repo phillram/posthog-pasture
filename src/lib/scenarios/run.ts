@@ -1,4 +1,5 @@
 import { BatchSendError, fetchFlagsForUsers, sendEventBatch, sendOtlp, sendSupportTicket, type PosthogTarget } from "../posthogIngest";
+import { uuidv7, withSeed } from "../random";
 import type { TimingMode } from "../timing";
 import { gatherCrowd } from "./crowd";
 import { defaultOptions } from "./index";
@@ -12,6 +13,10 @@ export interface ScenarioRunOptions {
   options?: Record<string, OptionValue>;
   siteUrl: string;
   source: "tour" | "cron";
+  /** When the run ends. Defaults to the present. */
+  now?: number;
+  /** Runs with the same seed and `now` send the same events with the same IDs, so PostHog keeps one copy. */
+  seed?: string;
   onProgress?: (percent: number, label: string) => void;
 }
 
@@ -30,8 +35,9 @@ export interface ScenarioResult {
 /** Generate and send one scenario. The Tours page and the daily cron both use this. */
 export async function runScenario(scenario: Scenario, run: ScenarioRunOptions): Promise<ScenarioResult> {
   const { target, onProgress } = run;
-  const now = Date.now();
-  const users = gatherCrowd(scenario, { count: run.userCount, now, timingMode: run.timingMode, source: run.source });
+  const now = run.now ?? Date.now();
+  const generate = <T,>(step: string, make: () => T) => (run.seed ? withSeed(`${step}:${run.seed}`, make) : make());
+  const users = generate("crowd", () => gatherCrowd(scenario, { count: run.userCount, now, timingMode: run.timingMode, source: run.source }));
 
   if (scenario.needsFlags) {
     const flags = await fetchFlagsForUsers(users.map((u) => u.distinctId), target, (done, total) =>
@@ -47,14 +53,17 @@ export async function runScenario(scenario: Scenario, run: ScenarioRunOptions): 
   }
 
   onProgress?.(45, "Building events");
-  const output = scenario.build({
-    now,
-    timingMode: run.timingMode,
-    users,
-    options: { ...defaultOptions(scenario), ...run.options },
-    remote,
-    siteUrl: run.siteUrl,
-    tags: { pasture_tour_id: scenario.id, ...(run.source === "cron" ? { pasture_cron: true } : {}) },
+  const output = generate("build", () => {
+    const built = scenario.build({
+      now,
+      timingMode: run.timingMode,
+      users,
+      options: { ...defaultOptions(scenario), ...run.options },
+      remote,
+      siteUrl: run.siteUrl,
+      tags: { pasture_tour_id: scenario.id, ...(run.source === "cron" ? { pasture_cron: true } : {}) },
+    });
+    return { ...built, events: built.events.map((event) => ({ ...event, uuid: event.uuid ?? uuidv7(Date.parse(event.timestamp)) })) };
   });
 
   if (output.events.length > 0) {

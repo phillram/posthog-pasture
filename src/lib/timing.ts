@@ -6,6 +6,7 @@
 // ends at or before `now`. That needs the event count before the gaps are
 // picked, which is why a whole session is planned at once.
 
+import { random } from "./random";
 import { busyMoment } from "./traffic";
 
 export type TimingMode = "burst" | "1h" | "1d" | "5d" | "10d" | "15d" | "30d";
@@ -77,13 +78,13 @@ const LONGEST_SESSION = 40 * MINUTE;
 
 /** Time until a person's next action. Usually about 16 seconds, sometimes minutes. */
 function humanGap(): number {
-  const normal = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+  const normal = Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
   return Math.min(LONGEST_GAP, Math.round(16 * SECOND * Math.exp(0.9 * normal)));
 }
 
 /** Time until something the page sends by itself. */
 function automaticGap(): number {
-  return 100 + Math.floor(Math.random() * 900);
+  return 100 + Math.floor(random() * 900);
 }
 
 export interface SessionPlan {
@@ -129,6 +130,6 @@ export function planSessionTimestamps(
   const earliestStart = now - spread;
   const start = spread > HOUR
     ? busyMoment(earliestStart, latestStart, timeZone)
-    : earliestStart + Math.floor(Math.random() * (latestStart - earliestStart + 1));
+    : earliestStart + Math.floor(random() * (latestStart - earliestStart + 1));
   return offsets.map((offset) => new Date(start + Math.floor(offset * scale)).toISOString());
 }

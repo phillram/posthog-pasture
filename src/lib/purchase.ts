@@ -1,3 +1,5 @@
+import { pick, randInt } from "./random";
+
 // 25 hedgehog-themed merchandise items. Every pasture_purchase event generated
 // by Pasture picks one at random and prefixes it with "hedgehog_".
 const MERCHANDISE_ITEMS = [
@@ -39,13 +41,12 @@ interface PurchaseProps {
 }
 
 function randomItem(): string {
-  const i = Math.floor(Math.random() * MERCHANDISE_ITEMS.length);
-  return `hedgehog_${MERCHANDISE_ITEMS[i]}`;
+  return `hedgehog_${pick(MERCHANDISE_ITEMS)}`;
 }
 
 function randomCents(): number {
   // Integer cents from 1..100000 → $0.01 inclusive through $1000.00 inclusive.
-  return Math.floor(Math.random() * 100_000) + 1;
+  return randInt(1, 100_000);
 }
 
 /**

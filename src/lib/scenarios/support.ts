@@ -1,4 +1,4 @@
-import { chance, pick, randInt } from "../random";
+import { chance, pick, randInt, randomUuid } from "../random";
 import { Session, deviceFor, webProps } from "./session";
 import { recentIncident, type IncidentKind } from "./story";
 import type { CaptureEvent, Scenario, SupportTicket } from "./types";
@@ -77,6 +77,7 @@ export const support: Scenario = {
   maxUsers: 25,
   daily: { users: 4, steady: true },
   returning: { from: "regulars", pct: 80 },
+  liveOnly: true,
   timingNote: "PostHog dates a ticket when it arrives, so these all happen now.",
   needsRemote: "supportToken",
   build(ctx) {
@@ -98,7 +99,7 @@ export const support: Scenario = {
       events.push(...visit);
       return {
         distinctId: user.distinctId,
-        widgetSessionId: crypto.randomUUID(),
+        widgetSessionId: randomUuid(),
         sessionId: String(visit[0].properties.$session_id),
         name: String(user.personProps.name ?? user.distinctId),
         email: String(user.personProps.email),

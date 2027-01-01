@@ -1,4 +1,4 @@
-import { hashUnit } from "./random";
+import { hashUnit, random } from "./random";
 
 // How busy the made-up shop is at a given moment. Tours and the daily job use
 // this, so charts rise and fall the way they do for a real site.
@@ -50,17 +50,17 @@ export function localHour(at: number, timeZone: string): number {
 
 /**
  * A moment in [from, to], more often in the local daytime and on busy days.
- * `random` gives a number in [0, 1) for each draw.
+ * `roll` gives a number in [0, 1) for each draw.
  */
-export function busyMoment(from: number, to: number, timeZone: string, random: (draw: number) => number = Math.random): number {
+export function busyMoment(from: number, to: number, timeZone: string, roll: (draw: number) => number = random): number {
   let busiest = 0;
   for (let day = Math.floor(from / DAY_MS); day <= Math.floor(to / DAY_MS); day++) busiest = Math.max(busiest, dayVolume(day));
 
   let at = from;
   // A window can fall entirely in someone's night, so this has to give up.
   for (let tries = 0; tries < 40; tries++) {
-    at = from + Math.floor(random(tries * 2) * (to - from + 1));
-    if (random(tries * 2 + 1) * busiest < HOURS[localHour(at, timeZone)] * dayVolume(Math.floor(at / DAY_MS))) break;
+    at = from + Math.floor(roll(tries * 2) * (to - from + 1));
+    if (roll(tries * 2 + 1) * busiest < HOURS[localHour(at, timeZone)] * dayVolume(Math.floor(at / DAY_MS))) break;
   }
   return at;
 }

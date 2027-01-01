@@ -1,4 +1,4 @@
-import { chance, pick, pickWeighted, randInt } from "../random";
+import { chance, pick, pickWeighted, randInt, random, randomUuid } from "../random";
 import { SHOP_PRODUCTS } from "../shopCatalog";
 import { Session, anonymousVisitor, placeFor, deviceFor, webProps } from "./session";
 import { recentIncident } from "./story";
@@ -44,8 +44,8 @@ function clickElements(text: string, attr: string): Props[] {
 function heatmapPoints(url: string, width: number, height: number): Props {
   const points = Array.from({ length: randInt(3, 9) }, () => ({
     // Clicks gather around the middle, where the page's buttons are.
-    x: Math.round(width * (0.5 + (Math.random() + Math.random() - 1) * 0.35)),
-    y: Math.round(height * (0.45 + (Math.random() + Math.random() - 1) * 0.4)),
+    x: Math.round(width * (0.5 + (random() + random() - 1) * 0.35)),
+    y: Math.round(height * (0.45 + (random() + random() - 1) * 0.4)),
     target_fixed: false,
     type: pickWeighted([["click", 5], ["mousemove", 4], ["rageclick", 1]] as const),
   }));
@@ -124,7 +124,7 @@ export const webAnalytics: Scenario = {
           }
         }
 
-        const depth = bounced ? 0.3 : 0.4 + Math.random() * 0.6;
+        const depth = bounced ? 0.3 : 0.4 + random() * 0.6;
         const contentHeight = height * 2.5;
         previous = {
           $prev_pageview_pathname: page.path,
@@ -174,7 +174,7 @@ export const identity: Scenario = {
   daily: { users: 20 },
   build(ctx) {
     const events = ctx.users.flatMap((user, index) => {
-      const anonId = crypto.randomUUID();
+      const anonId = randomUuid();
       const common = { ...deviceFor(user), ...webProps(ctx.siteUrl, "/shop", "Hedgehog shop"), $device_id: anonId };
       const session = new Session(ctx, user, { index, common, anonymous: true, distinctId: anonId });
       const signsUp = chance(Number(ctx.options.signupPct));

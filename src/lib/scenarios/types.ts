@@ -2,7 +2,7 @@ import type { FlagValue } from "../posthogIngest";
 import type { TimingMode } from "../timing";
 
 export type CaptureEvent = {
-  /** Set only to make a repeat run replace the event instead of adding another. */
+  /** Set here only when another tour or day has to send the same event. Every event gets an ID before it's sent. */
   uuid?: string;
   event: string;
   distinct_id: string;
@@ -137,6 +137,11 @@ export interface Scenario {
    * `visitors` joined an experiment in the past two weeks, in the daily job only.
    */
   returning?: { from: "regulars" | "visitors"; pct: number };
+  /**
+   * PostHog dates this data by when it arrives, and can't merge a repeat. The
+   * daily job sends it for the present only.
+   */
+  liveOnly?: boolean;
   /** Set when the scenario picks its own dates. Shown instead of the timing question. */
   timingNote?: string;
   needsFlags?: boolean;

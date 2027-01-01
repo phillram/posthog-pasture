@@ -2,11 +2,13 @@
 // more on busy days and fewer at weekends.
 // Setup, env vars, and how to turn it off are in this folder's README.
 //
-// `?only=errors,ai` runs a subset, for testing by hand.
+// `?only=errors,ai` runs a subset, for testing by hand. `?date=2027-01-31` fills
+// in a day the job missed.
 
 import { NextResponse } from "next/server";
 import { authorizeCron } from "@/lib/cronAuth";
 import { SCENARIOS, dailyUsers } from "@/lib/scenarios";
+import { dailyRunEnd } from "@/lib/scenarios/dailyRun";
 import { runScenario } from "@/lib/scenarios/run";
 
 export const dynamic = "force-dynamic";
@@ -18,23 +20,31 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const only = url.searchParams.get("only")?.split(",");
-  const scenarios = only ? SCENARIOS.filter((s) => only.includes(s.id)) : SCENARIOS;
+  const startedAt = Date.now();
+  const date = url.searchParams.get("date");
+  const dayEnd = dailyRunEnd(startedAt, date);
+  if (dayEnd === null) {
+    return NextResponse.json({ ok: false, error: "date must be one of the past 30 days, such as 2027-01-31" }, { status: 400 });
+  }
+  const scenarios = SCENARIOS.filter((s) => (!only || only.includes(s.id)) && !(date && s.liveOnly));
   const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
   const siteUrl = productionHost ? `https://${productionHost}` : url.origin;
 
-  const now = Date.now();
   // Settled, not all: one product being down should not cost the others a day.
   const settled = await Promise.allSettled(
-    scenarios.map((scenario) =>
-      runScenario(scenario, {
+    scenarios.map((scenario) => {
+      const now = scenario.liveOnly ? startedAt : dayEnd;
+      return runScenario(scenario, {
         target: auth.target,
         userCount: dailyUsers(scenario, now),
         options: scenario.daily.options,
         timingMode: "1d",
         siteUrl,
         source: "cron",
-      })
-    )
+        now,
+        seed: scenario.liveOnly ? undefined : `${scenario.id}:${dayEnd}`,
+      });
+    })
   );
 
   const results = settled.map((outcome, i) => {
@@ -48,5 +58,5 @@ export async function GET(request: Request) {
     return { id, totalEvents, telemetry, tickets, skipped };
   });
   const ok = results.every((r) => !("error" in r));
-  return NextResponse.json({ ok, ranAt: new Date().toISOString(), results }, { status: ok ? 200 : 500 });
+  return NextResponse.json({ ok, ranAt: new Date().toISOString(), dayEnd: new Date(dayEnd).toISOString(), results }, { status: ok ? 200 : 500 });
 }

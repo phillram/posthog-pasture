@@ -1,4 +1,4 @@
-import { chance, pick, pickWeighted, randInt, uuidv7 } from "../random";
+import { chance, pick, pickWeighted, randInt, randomUuid, uuidv7 } from "../random";
 import { SHOP_PRODUCTS } from "../shopCatalog";
 import { newChat } from "./chats";
 import { Session } from "./session";
@@ -50,19 +50,19 @@ export const aiObservability: Scenario = {
         turnInChat++;
         const [provider, model] = pickWeighted(MODELS.map((m) => [m, m[2]] as const));
         const traceId = uuidv7(ctx.now);
-        const rootId = crypto.randomUUID();
-        const generationId = crypto.randomUUID();
+        const rootId = randomUuid();
+        const generationId = randomUuid();
         const ids = { $ai_trace_id: traceId, $ai_session_id: aiSessionId };
         const failed = caughtInOutage || chance(Number(ctx.options.errorPct));
         const latency = randInt(400, 6000) / 1000;
         const question = [{ role: "system", content: "You help customers of a hedgehog shop." }, ...history, { role: "user", content: ask }];
 
         session.add("$ai_embedding", {
-          ...ids, $ai_parent_id: rootId, $ai_span_id: crypto.randomUUID(), $ai_span_name: "embed_question",
+          ...ids, $ai_parent_id: rootId, $ai_span_id: randomUuid(), $ai_span_name: "embed_question",
           $ai_provider: "openai", $ai_model: "text-embedding-3-small", $ai_input: ask, $ai_input_tokens: randInt(8, 30), $ai_latency: 0.08, $ai_http_status: 200,
         });
         session.add("$ai_span", {
-          ...ids, $ai_parent_id: rootId, $ai_span_id: crypto.randomUUID(), $ai_span_name: tool,
+          ...ids, $ai_parent_id: rootId, $ai_span_id: randomUuid(), $ai_span_name: tool,
           $ai_input_state: { query: ask }, $ai_output_state: { result: result }, $ai_latency: randInt(20, 400) / 1000, $ai_is_error: false,
         });
         session.add("$ai_generation", {
@@ -151,7 +151,7 @@ export const mcpAnalytics: Scenario = {
           $mcp_server_name: "hedgehog-shop",
           $mcp_server_version: `1.${releaseAt(ctx.now).number}.0`,
           $mcp_protocol_version: "2025-11-25",
-          $mcp_session_id: crypto.randomUUID(),
+          $mcp_session_id: randomUuid(),
           $mcp_conversation_id: uuidv7(ctx.now),
           $mcp_llm_model_source: "self_reported",
           ...pick(CLIENTS),
