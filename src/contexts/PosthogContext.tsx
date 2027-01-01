@@ -445,34 +445,14 @@ export function PosthogProvider({ children }: { children: React.ReactNode }) {
   );
 
   const resetConfig = useCallback(() => {
-    if (initRef.current) {
-      posthog.reset();
-      initRef.current = false;
-    }
-    if (flagsWatchdogRef.current) {
-      clearTimeout(flagsWatchdogRef.current);
-      flagsWatchdogRef.current = null;
-    }
-    activeConnectionRef.current = null;
-    setConfig(defaultConfig);
-    setIsInitialized(false);
-    setFlagsReady(false);
-    setFlagsFailed(false);
-    setFeatureFlags({});
-    setFlagOverrides({});
-    setLocalPersonProperties({});
-    setEventLog([]);
-    setIsOptedOut(false);
-    setConsentStatus("pending");
-    setExceptionAutocaptureState(true);
-    setIsRecording(false);
-    setLastRequestError(null);
-    logFlagsReadyRef.current = false;
+    if (initRef.current) posthog.reset();
     localStorage.removeItem("posthog_config");
     localStorage.removeItem("posthog_pasture_person_props");
     sessionStorage.removeItem(EVENT_LOG_STORAGE_KEY);
-    addLog({ type: "config", name: "Config Reset" });
-  }, [addLog]);
+    // The loaded SDK keeps its project until the page reloads. Without this, it
+    // goes on sending to the old project, even after connecting to a new one.
+    window.location.assign(window.location.origin);
+  }, []);
 
   // The Event Log entries for these wrappers come from the `before_send` hook
   // configured in runPosthogInit, so we don't double-log here. That hook is

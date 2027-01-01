@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { usePosthog } from "@/contexts/PosthogContext";
 import HedgehogGif from "@/components/HedgehogGif";
 import Toggle from "@/components/Toggle";
-import ApiHostField, { US_CLOUD_HOST } from "@/components/ApiHostField";
+import ApiHostField from "@/components/ApiHostField";
 
 export default function ConfigPage() {
   const {
@@ -21,7 +20,6 @@ export default function ConfigPage() {
     exceptionAutocapture,
     setExceptionAutocapture,
   } = usePosthog();
-  const router = useRouter();
 
   const [apiKey, setApiKey] = useState(config.apiKey);
   const [apiHost, setApiHost] = useState(config.apiHost);
@@ -45,9 +43,6 @@ export default function ConfigPage() {
   const handleFullReset = () => {
     if (!window.confirm("Disconnect PostHog and clear your API key, settings and event log from this browser? Data already in PostHog stays there.")) return;
     resetConfig();
-    setApiKey("");
-    setApiHost(US_CLOUD_HOST);
-    router.push("/");
   };
 
   const settings = [
