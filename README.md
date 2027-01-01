@@ -11,13 +11,13 @@ Custom events fired from Pasture all start with `pasture_` (e.g. `pasture_purcha
 | Framework | Next.js 16 (App Router)  |
 | UI        | React 19, Tailwind CSS 4 |
 | Analytics | posthog-js               |
-| Language  | TypeScript 5             |
+| Language  | TypeScript 6             |
 
 ---
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) v20 or later
+- [Node.js](https://nodejs.org/) 22.12 or later, or 24
 - A PostHog account with a Project API Key — find it in PostHog → Settings → Project Details
 
 ---
